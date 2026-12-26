@@ -1,0 +1,39 @@
+server:
+  port: 9001
+
+spring:
+  application:
+    name: ka-knowledge
+  config:
+    # 公共配置（数据源、Redis、JWT、MyBatis、日志）来自 Nacos；本文件只保留服务私有配置
+    import: "nacos:knowact-common.yaml?group=DEFAULT_GROUP&refreshEnabled=true"
+  servlet:
+    multipart:
+      max-file-size: 30MB
+      max-request-size: 35MB
+  cloud:
+    nacos:
+      config:
+        server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
+        username: ${NACOS_USERNAME}
+        password: ${NACOS_PASSWORD}
+        group: DEFAULT_GROUP
+        namespace: knowact
+        file-extension: yaml
+      discovery:
+        server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
+        username: ${NACOS_USERNAME}
+        password: ${NACOS_PASSWORD}
+        ip: 127.0.0.1
+
+knowact:
+  upload-dir: ./data/uploads
+  demo:
+    enabled: true
+  demo-dir: docs/samples
+  embedding:
+    # 可选：配置后即可使用 OpenAI 兼容的 Embedding 接口参与评测对比
+    openai:
+      name: ${EMBEDDING_MODEL:}
+      base-url: ${EMBEDDING_BASE_URL:}
+      api-key: ${EMBEDDING_API_KEY:}

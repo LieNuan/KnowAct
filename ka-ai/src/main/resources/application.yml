@@ -1,0 +1,50 @@
+server:
+  port: 9002
+
+spring:
+  application:
+    name: ka-ai
+  config:
+    # 公共配置（数据源、Redis、JWT、MyBatis、日志）来自 Nacos；本文件只保留 AI 服务私有配置
+    import: "nacos:knowact-common.yaml?group=DEFAULT_GROUP&refreshEnabled=true"
+  cloud:
+    nacos:
+      config:
+        server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
+        username: ${NACOS_USERNAME}
+        password: ${NACOS_PASSWORD}
+        group: DEFAULT_GROUP
+        namespace: knowact
+        file-extension: yaml
+      discovery:
+        server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
+        username: ${NACOS_USERNAME}
+        password: ${NACOS_PASSWORD}
+        ip: 127.0.0.1
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 5000
+            read-timeout: 120000
+  ai:
+    model:
+      embedding: none
+      chat: openai
+    openai:
+      # Spring AI 默认请求路径为 /v1/chat/completions，因此这里不带 /v1
+      base-url: ${LLM_BASE_URL:https://api.deepseek.com}
+      api-key: ${DEEPSEEK_API_KEY:}
+      chat:
+        options:
+          model: ${LLM_MODEL:deepseek-chat}
+          temperature: 0.3
+
+knowact:
+  rag:
+    top-k: 5
+    min-score: 0.16
+    vector-weight: 0.6
+    confidence-threshold: 0.45
+    recent-messages: 10
+    recent-ttl-hours: 24

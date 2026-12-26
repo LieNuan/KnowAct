@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KnowAct 代码逻辑全景导读</title>
+<style>
+:root{
+  --ink:#1c2636; --muted:#64748b; --line:#e2e8f0; --bg:#f3f6fb; --panel:#ffffff;
+  --brand:#2563eb; --violet:#7c3aed; --teal:#0d9488; --amber:#d97706; --rose:#e11d48;
+  --cyan:#0891b2; --green:#16a34a; --nav:#0b1220; --code:#0f172a;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.78;font-size:15px;-webkit-font-smoothing:antialiased}
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,#60a5fa,#a78bfa,#f472b6);z-index:200;transition:width .1s linear}
+.layout{display:flex;min-height:100vh}
+
+/* ---------- sidebar ---------- */
+.sidebar{width:276px;flex:0 0 276px;background:linear-gradient(180deg,#0b1220 0%,#0f1b33 100%);color:#cbd5e1;position:sticky;top:0;height:100vh;overflow-y:auto;padding:22px 16px 34px;z-index:120}
+.brand{display:flex;align-items:center;gap:11px;padding:0 8px 18px;border-bottom:1px solid rgba(148,163,184,.18);margin-bottom:14px}
+.brand-logo{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;letter-spacing:.5px;font-size:15px;box-shadow:0 6px 16px rgba(59,130,246,.35)}
+.brand-name{font-weight:700;color:#fff;font-size:16px;line-height:1.3}
+.brand-sub{font-size:11px;color:#94a3b8;letter-spacing:.4px}
+.nav-search{margin:4px 4px 12px}
+.nav-search input{width:100%;background:#16233d;border:1px solid rgba(148,163,184,.25);color:#e2e8f0;border-radius:9px;padding:8px 11px;font-size:12.5px;outline:none}
+.nav-search input::placeholder{color:#64748b}
+.nav-search input:focus{border-color:#60a5fa}
+.nav-group{margin-bottom:14px}
+.nav-title{font-size:10.5px;font-weight:700;color:#64748b;letter-spacing:1.4px;padding:0 10px 6px;text-transform:uppercase}
+.nav a{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;color:#cbd5e1;text-decoration:none;font-size:13px;line-height:1.45;transition:.15s;border-left:2px solid transparent}
+.nav a:hover{background:rgba(148,163,184,.12);color:#fff}
+.nav a.active{background:linear-gradient(90deg,rgba(59,130,246,.26),rgba(139,92,246,.14));color:#fff;border-left-color:#60a5fa;font-weight:600}
+.nav a .dot{width:6px;height:6px;border-radius:50%;background:#475569;flex:0 0 6px}
+.nav a.active .dot{background:#60a5fa;box-shadow:0 0 0 3px rgba(96,165,250,.2)}
+.nav-foot{padding:12px 10px 0;border-top:1px solid rgba(148,163,184,.14);font-size:11.5px;color:#64748b;line-height:1.7}
+.nav-foot code{color:#93c5fd;font-family:Consolas,monospace}
+.menu-btn{display:none;position:fixed;right:16px;bottom:20px;z-index:180;width:46px;height:46px;border-radius:50%;border:0;background:#1d4ed8;color:#fff;font-size:20px;box-shadow:0 10px 24px rgba(29,78,216,.35);cursor:pointer}
+.mask{display:none;position:fixed;inset:0;background:rgba(2,6,23,.5);z-index:110}
+
+/* ---------- main ---------- */
+.main{flex:1;min-width:0;padding:0 34px 90px}
+.wrap{max-width:1140px;margin:0 auto}
+.hero{margin:26px 0 32px;border-radius:24px;padding:40px 42px 34px;color:#fff;position:relative;overflow:hidden;background:radial-gradient(900px 380px at 88% -10%,rgba(96,165,250,.5),transparent 62%),radial-gradient(700px 300px at 8% 115%,rgba(20,184,166,.28),transparent 60%),linear-gradient(135deg,#0b1c3f 0%,#1d2b7a 55%,#4c1d95 100%);box-shadow:0 20px 48px rgba(15,23,42,.22)}
+.hero::after{content:"";position:absolute;right:-70px;top:-70px;width:280px;height:280px;border-radius:50%;border:1px solid rgba(255,255,255,.14);box-shadow:0 0 0 42px rgba(255,255,255,.045),0 0 0 90px rgba(255,255,255,.03)}
+.hero-kicker{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);padding:4px 13px;border-radius:999px;font-size:12.5px;letter-spacing:.4px;margin-bottom:16px}
+.hero h1{margin:0 0 10px;font-size:36px;line-height:1.28;letter-spacing:-.5px;font-weight:800}
+.hero h1 span{background:linear-gradient(90deg,#93c5fd,#c4b5fd,#f9a8d4);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.lead{margin:0 0 22px;color:#dbeafe;font-size:15.5px;max-width:820px}
+.hero-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px;position:relative;z-index:2}
+.hero-chips span{font-size:12px;padding:4px 11px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:#e0e7ff}
+.hero-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;position:relative;z-index:2}
+.hero-stat{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);border-radius:13px;padding:11px 12px;backdrop-filter:blur(4px)}
+.hero-stat b{display:block;font-size:21px;line-height:1.25;color:#fff}
+.hero-stat small{font-size:11px;color:#bfdbfe}
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:20px;font-size:12.5px;color:#bfdbfe;position:relative;z-index:2}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* ---------- sections ---------- */
+.sec{margin:46px 0;scroll-margin-top:22px}
+.sec-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:16px}
+.sec-no{flex:0 0 auto;min-width:42px;height:42px;padding:0 10px;border-radius:12px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;box-shadow:0 8px 18px rgba(37,99,235,.25)}
+.sec-head h2{margin:0;font-size:25px;letter-spacing:-.3px;line-height:1.35}
+.sec-head p{margin:4px 0 0;color:var(--muted);font-size:14px}
+h3{font-size:18px;margin:28px 0 10px;display:flex;align-items:center;gap:9px;letter-spacing:-.1px}
+h3::before{content:"";width:4px;height:18px;border-radius:3px;background:linear-gradient(180deg,#3b82f6,#8b5cf6)}
+h4{font-size:15px;margin:18px 0 8px;color:#1e293b}
+p{margin:9px 0}
+ul,ol{margin:8px 0;padding-left:22px}
+li{margin:5px 0}
+strong{color:#0f172a}
+code.inline{background:#eef2ff;color:#3730a3;border:1px solid #e0e7ff;border-radius:6px;padding:1px 6px;font-size:.88em;font-family:Consolas,"JetBrains Mono",Menlo,monospace;word-break:break-word}
+.path{display:inline-block;background:#f1f5f9;border:1px solid #e2e8f0;color:#334155;border-radius:6px;padding:1px 7px;font-family:Consolas,Menlo,monospace;font-size:12px;vertical-align:bottom;word-break:break-all}
+a.link{color:#1d4ed8;text-decoration:none;border-bottom:1px dashed #93c5fd}
+
+/* ---------- cards & grids ---------- */
+.grid{display:grid;gap:15px;margin:14px 0}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px 20px;box-shadow:0 5px 16px rgba(15,23,42,.04)}
+.card h4{margin:0 0 7px;font-size:15.5px}
+.card p{margin:5px 0;font-size:14px}
+.card.accent{border-top:3px solid var(--brand)}
+.card.tl{border-top:3px solid var(--teal)}
+.card.vl{border-top:3px solid var(--violet)}
+.card.am{border-top:3px solid var(--amber)}
+.card.rs{border-top:3px solid var(--rose)}
+.card.gr{border-top:3px solid var(--green)}
+.card.cy{border-top:3px solid var(--cyan)}
+
+/* ---------- tables ---------- */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:#fff;margin:14px 0;box-shadow:0 5px 16px rgba(15,23,42,.035)}
+table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:560px}
+th{text-align:left;background:#f8fafc;color:#334155;font-weight:700;padding:11px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid #eef2f7;vertical-align:top}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#fafcff}
+td code.inline,th code.inline{font-size:12px}
+
+/* ---------- badges / pills ---------- */
+.svc{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.svc.gateway{background:#dbeafe;color:#1d4ed8}
+.svc.auth{background:#ccfbf1;color:#0f766e}
+.svc.knowledge{background:#ede9fe;color:#6d28d9}
+.svc.ai{background:#ffedd5;color:#c2410c}
+.svc.ticket{background:#ffe4e6;color:#be123c}
+.svc.biz{background:#dcfce7;color:#15803d}
+.svc.eval{background:#cffafe;color:#0e7490}
+.tag{display:inline-block;padding:1px 8px;border-radius:6px;font-size:11.5px;font-weight:600;background:#f1f5f9;color:#475569;margin:1px 3px 1px 0;white-space:nowrap}
+.tag.blue{background:#dbeafe;color:#1d4ed8}
+.tag.green{background:#dcfce7;color:#15803d}
+.tag.amber{background:#fef3c7;color:#b45309}
+.tag.red{background:#ffe4e6;color:#be123c}
+.tag.violet{background:#ede9fe;color:#6d28d9}
+.tag.cyan{background:#cffafe;color:#0e7490}
+
+/* ---------- callouts ---------- */
+.note{border-radius:12px;padding:12px 16px;margin:14px 0;border:1px solid;font-size:14px}
+.note b{font-weight:700}
+.note.info{background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a}
+.note.warn{background:#fffbeb;border-color:#fde68a;color:#78350f}
+.note.tip{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
+.note.key{background:#f5f3ff;border-color:#ddd6fe;color:#4c1d95}
+.note.danger{background:#fff1f2;border-color:#fecdd3;color:#881337}
+
+/* ---------- code blocks ---------- */
+.code{background:var(--code);border-radius:14px;overflow:hidden;margin:14px 0;box-shadow:0 10px 26px rgba(15,23,42,.16);border:1px solid #1e293b}
+.code-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;background:#111c33;color:#94a3b8;font-size:12px;font-family:Consolas,Menlo,monospace;border-bottom:1px solid #1e293b}
+.code-bar .fname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.code-bar .copy{border:0;background:#1e293b;color:#cbd5e1;border-radius:6px;padding:3px 9px;cursor:pointer;font-size:11px;font-family:inherit;flex:0 0 auto}
+.code-bar .copy:hover{background:#334155;color:#fff}
+.code pre{margin:0;padding:15px 18px;overflow-x:auto;font-size:12.8px;line-height:1.68;color:#e2e8f0;font-family:Consolas,"JetBrains Mono",Menlo,monospace;tab-size:2}
+.tok-keyword{color:#c4b5fd}
+.tok-string{color:#86efac}
+.tok-comment{color:#64748b;font-style:italic}
+.tok-number{color:#fdba74}
+.tok-annotation{color:#f9a8d4}
+
+/* ---------- vertical step flow ---------- */
+.steps{margin:16px 0}
+.step{position:relative;display:flex;gap:13px;padding-bottom:14px}
+.step:last-child{padding-bottom:0}
+.step .n{flex:0 0 30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12.5px;box-shadow:0 0 0 4px #e0e7ff;margin-top:2px;z-index:1}
+.step:not(:last-child)::before{content:"";position:absolute;left:14.5px;top:32px;bottom:0;width:2px;background:linear-gradient(180deg,#c7d2fe,#e0e7ff)}
+.step-body{flex:1;min-width:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 15px;box-shadow:0 3px 10px rgba(15,23,42,.03)}
+.step-body b.t{display:block;font-size:14.5px;margin-bottom:2px;color:#0f172a}
+.step-body p{margin:3px 0;font-size:13.8px;color:#334155}
+
+/* ---------- architecture diagram ---------- */
+.arch{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;margin:16px 0;box-shadow:0 8px 24px rgba(15,23,42,.05)}
+.arch-row{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.arch-box{border:1.5px solid #cbd5e1;border-radius:13px;padding:11px 16px;background:#f8fafc;text-align:center;font-size:13px;line-height:1.55}
+.arch-box b{display:block;font-size:14px;color:#0f172a}
+.arch-box small{color:#64748b;font-size:11.5px}
+.arch-box.client{background:linear-gradient(135deg,#eff6ff,#eef2ff);border-color:#93c5fd;min-width:280px}
+.arch-box.gw{width:100%;background:linear-gradient(135deg,#0f172a,#1e293b);color:#e2e8f0;border-color:#334155;text-align:left;padding:13px 18px}
+.arch-box.gw b{color:#fff}
+.arch-box.gw .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:7px}
+.arch-box.gw .chips span{font-size:11.5px;background:rgba(148,163,184,.18);border:1px solid rgba(148,163,184,.28);padding:2px 9px;border-radius:999px;color:#dbeafe}
+.arch-arrow{text-align:center;color:#94a3b8;font-size:12px;padding:6px 0;font-family:Consolas,monospace}
+.arch-arrow b{color:#475569}
+.arch-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.arch-svc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 13px;border-top:3px solid #94a3b8;font-size:12.5px;line-height:1.6}
+.arch-svc b{display:block;font-size:13.5px;color:#0f172a}
+.arch-svc small{color:#64748b;font-size:11.5px}
+.arch-svc.g{border-top-color:#3b82f6}.arch-svc.a{border-top-color:#14b8a6}.arch-svc.k{border-top-color:#8b5cf6}.arch-svc.ai{border-top-color:#f97316}.arch-svc.t{border-top-color:#f43f5e}.arch-svc.b{border-top-color:#22c55e}.arch-svc.e{border-top-color:#06b6d4}
+.arch-infra{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.arch-infra div{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:9px 12px;font-size:12px;text-align:center;line-height:1.55}
+.arch-infra b{display:block;font-size:12.5px;color:#1e293b}
+
+/* ---------- pipeline / state flow ---------- */
+.stateflow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0;padding:16px;background:#fff;border:1px solid var(--line);border-radius:14px}
+.st{padding:7px 13px;border-radius:10px;font-weight:700;font-size:12.8px;border:1.5px solid;white-space:nowrap}
+.st.blue{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8}
+.st.violet{background:#f5f3ff;border-color:#c4b5fd;color:#6d28d9}
+.st.amber{background:#fffbeb;border-color:#fcd34d;color:#b45309}
+.st.teal{background:#f0fdfa;border-color:#5eead4;color:#0f766e}
+.st.green{background:#f0fdf4;border-color:#86efac;color:#15803d}
+.st.rose{background:#fff1f2;border-color:#fda4af;color:#be123c}
+.st.gray{background:#f8fafc;border-color:#cbd5e1;color:#475569}
+.ar{color:#94a3b8;font-weight:800;font-size:14px;padding:0 2px}
+.ar small{display:block;font-size:10px;font-weight:600;text-align:center;color:#64748b;margin-top:-3px;font-family:Consolas,monospace}
+
+/* ---------- event cards ---------- */
+.events{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}
+.event{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 13px;border-top:3px solid var(--brand)}
+.event b{font-family:Consolas,monospace;font-size:13px;color:#1d4ed8;display:block;margin-bottom:4px}
+.event small{color:#475569;font-size:12px;line-height:1.6;display:block}
+.event.c1{border-top-color:#2563eb}.event.c2{border-top-color:#7c3aed}.event.c3{border-top-color:#f97316}.event.c4{border-top-color:#16a34a}.event.c5{border-top-color:#e11d48}
+
+.kv{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.kv span{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:3px 10px;font-size:12.5px;color:#334155}
+.kv span b{color:#0f172a}
+
+.divider{height:1px;background:linear-gradient(90deg,transparent,#cbd5e1,transparent);margin:34px 0}
+.footer{margin-top:50px;padding:24px 0 10px;border-top:1px solid var(--line);color:#64748b;font-size:13px;text-align:center}
+.to-top{position:fixed;right:20px;bottom:76px;z-index:150;width:40px;height:40px;border-radius:50%;border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;box-shadow:0 6px 18px rgba(15,23,42,.12);font-size:16px;display:none}
+.to-top.show{display:block}
+
+@media (max-width:1120px){
+  .hero-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .events{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .arch-infra{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:960px){
+  .sidebar{position:fixed;left:-290px;top:0;transition:left .22s ease;box-shadow:10px 0 30px rgba(2,6,23,.22)}
+  .sidebar.open{left:0}
+  .mask.show{display:block}
+  .menu-btn{display:block}
+  .main{padding:0 18px 80px}
+  .g2,.g3,.g4,.arch-grid{grid-template-columns:1fr}
+  .hero{padding:28px 22px 24px;border-radius:18px}
+  .hero h1{font-size:27px}
+  .hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sec-head h2{font-size:21px}
+}
+@media print{
+  .sidebar,.menu-btn,.to-top,#progress,.copy{display:none !important}
+  body{background:#fff}
+  .main{padding:0}
+  .hero{box-shadow:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .card,.tbl-wrap,.code{box-shadow:none;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<button class="menu-btn" id="menuBtn" aria-label="目录">☰</button>
+<div class="mask" id="mask"></div>
+
+<div class="layout">
+  <!-- ============ 侧边目录 ============ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo">KA</div>
+      <div>
+        <div class="brand-name">KnowAct 代码导读</div>
+        <div class="brand-sub">CODE LOGIC · FULL STACK</div>
+      </div>
+    </div>
+    <div class="nav-search"><input id="navSearch" type="text" placeholder="搜索章节，例如：SSE、切片、评测"></div>
+    <nav class="nav" id="nav">
+      <div class="nav-group">
+        <div class="nav-title">01 · 先看全局</div>
+        <a href="#overview"><span class="dot"></span>架构总览 &amp; 请求旅程</a>
+        <a href="#project"><span class="dot"></span>模块结构 &amp; Nacos 配置</a>
+        <a href="#common"><span class="dot"></span>公共模块 ka-common</a>
+        <a href="#gateway"><span class="dot"></span>网关 ka-gateway</a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-title">02 · 业务主链路</div>
+        <a href="#auth"><span class="dot"></span>认证与多租户 ka-auth</a>
+        <a href="#knowledge"><span class="dot"></span>知识库 ka-knowledge</a>
+        <a href="#ai"><span class="dot"></span>RAG 问答 ka-ai</a>
+        <a href="#ticket"><span class="dot"></span>工单状态机 ka-ticket</a>
+        <a href="#biz"><span class="dot"></span>业务数据 ka-biz</a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-title">03 · 评测与反馈</div>
+        <a href="#eval"><span class="dot"></span>检索评测 &amp; 反馈闭环</a>
+        <a href="#frontend"><span class="dot"></span>前端 knowact-web</a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-title">04 · 收尾</div>
+        <a href="#db"><span class="dot"></span>数据库与多租户</a>
+        <a href="#faq"><span class="dot"></span>细节与排错</a>
+        <a href="#pitch"><span class="dot"></span>一分钟讲清项目</a>
+      </div>
+    </nav>
+    <div class="nav-foot">
+      与 <code>README.md</code> 同级<br>
+      静态快照，离线可直接打开<br>
+      配套：<code>README.html</code>
+    </div>
+  </aside>
+
+  <!-- ============ 正文 ============ -->
+  <main class="main">
+    <div class="wrap">
+
+      <header class="hero">
+        <div class="hero-kicker">KnowAct · 代码逻辑全景导读</div>
+        <h1>把整个项目，<span>从一条请求讲透</span></h1>
+        <p class="lead">
+          按「先全局 → 再基础 → 再业务主链路 → 再评测前端 → 最后数据库与排错」的顺序，把 7 个微服务的核心代码逻辑、关键类、数据流和 SSE 事件流全部讲清楚。每一节都可以单独看懂，也可以顺着读一遍掌握全貌。
+        </p>
+        <div class="hero-chips">
+          <span>Spring Boot 3.5</span><span>Spring Cloud Alibaba 2025</span><span>Spring AI</span><span>MyBatis</span><span>MySQL / Redis</span><span>Nacos 注册 + 配置中心</span><span>Vue 3 + Element Plus + ECharts</span>
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat"><b>7</b><small>微服务</small></div>
+          <div class="hero-stat"><b>69</b><small>REST 接口</small></div>
+          <div class="hero-stat"><b>18</b><small>数据表</small></div>
+          <div class="hero-stat"><b>4</b><small>切片策略</small></div>
+          <div class="hero-stat"><b>4</b><small>白名单工具</small></div>
+          <div class="hero-stat"><b>30</b><small>评测 QA</small></div>
+        </div>
+        <div class="legend">
+          <span><i style="background:#3b82f6"></i>蓝色：基础/通道</span>
+          <span><i style="background:#8b5cf6"></i>紫色：知识库/核心设计</span>
+          <span><i style="background:#f97316"></i>橙色：AI 与注意点</span>
+          <span><i style="background:#16a34a"></i>绿色：完成/成功状态</span>
+          <span><i style="background:#e11d48"></i>红色：异常/兜底</span>
+        </div>
+      </header>
+
+      <!-- ==================== 0. 全局总览 ==================== -->
+      <section class="sec" id="overview">
+        <div class="sec-head">
+          <div class="sec-no">0</div>
+          <div>
+            <h2>先看全局：一张图 + 一条请求的完整旅程</h2>
+            <p>不要一上来就陷进代码。先把 7 个服务的关系、以及「用户问一句话」到底经过了什么搞清楚，后面读代码就是填空。</p>
+          </div>
+        </div>
+
+        <h3>系统架构图</h3>
+        <div class="arch">
+          <div class="arch-row">
+            <div class="arch-box client">
+              <b>浏览器 · Vue 3 后台（knowact-web）</b>
+              <small>Vite 5173（被占用时自动换 5174）· 8 个页面 · /api 代理到 8080</small>
+            </div>
+          </div>
+          <div class="arch-arrow">↓ <b>HTTP /api/**</b>（带 Authorization: Bearer token）</div>
+          <div class="arch-row">
+            <div class="arch-box gw">
+              <b>ka-gateway · 8080 · Spring Cloud Gateway（API 网关，唯一入口）</b>
+              <div class="chips">
+                <span>JwtAuthGlobalFilter：统一验签</span>
+                <span>白名单：login / register / health</span>
+                <span>透传 X-User-Id / X-Tenant-Id / X-Username / X-Role</span>
+                <span>路由转发：lb://ka-xxx</span>
+              </div>
+            </div>
+          </div>
+          <div class="arch-arrow">↓ <b>Nacos 服务发现 + 负载均衡</b>（只转发 /api/**，/internal/** 不对外）</div>
+          <div class="arch-grid">
+            <div class="arch-svc a"><b>ka-auth · 9000</b><small>登录 / 注册 / 当前用户 / 租户用户<br>签发 JWT，BCrypt 校验密码</small></div>
+            <div class="arch-svc k"><b>ka-knowledge · 9001</b><small>知识库 / 文档 / 切片 / 向量化<br>BM25 + 向量混合检索、评测索引</small></div>
+            <div class="arch-svc ai"><b>ka-ai · 9002</b><small>SSE 流式问答 / 引用溯源 / 工具调用<br>会话记忆 / 置信度 / 转人工</small></div>
+            <div class="arch-svc t"><b>ka-ticket · 9003</b><small>人工工单创建 / 分配 / 处理 / 回访<br>状态机 + 操作日志</small></div>
+            <div class="arch-svc e"><b>ka-eval · 9004</b><small>评测集 / 运行评测 / 指标看板<br>赞踩反馈 → 待补充问答 → 入库</small></div>
+            <div class="arch-svc b"><b>ka-biz · 9005</b><small>订单 / 课程库存模拟数据<br>给 Agent 工具提供真实查询源</small></div>
+          </div>
+          <div class="arch-arrow">↓ <b>公共配置（Nacos）· 各自持久化 / 缓存 / 外部模型</b></div>
+          <div class="arch-infra">
+            <div><b>MySQL · knowact</b>18 张业务表，全部带 tenant_id</div>
+            <div><b>Nacos · 8848</b>服务发现(public) + 配置中心(namespace=knowact)</div>
+            <div><b>Redis · 6379</b>ai:session:{id}:recent 最近 10 条上下文</div>
+            <div><b>DeepSeek / OpenAI 兼容</b>Spring AI ChatClient 流式对话</div>
+          </div>
+        </div>
+
+        <h3>7 个服务速查表</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>服务</th><th>端口</th><th>网关前缀</th><th>核心入口</th><th>负责的数据表</th></tr></thead>
+            <tbody>
+              <tr><td><span class="svc gateway">ka-gateway</span></td><td>8080</td><td>统一入口</td><td><code class="inline">JwtAuthGlobalFilter</code>、<code class="inline">application.yml</code> 路由</td><td>不直接访问数据库</td></tr>
+              <tr><td><span class="svc auth">ka-auth</span></td><td>9000</td><td><code class="inline">/api/auth/**</code></td><td><code class="inline">AuthController</code> → <code class="inline">AuthService</code></td><td>t_tenant、t_user</td></tr>
+              <tr><td><span class="svc knowledge">ka-knowledge</span></td><td>9001</td><td><code class="inline">/api/knowledge/**</code></td><td><code class="inline">KnowledgeController</code>、<code class="inline">IngestService</code>、<code class="inline">RetrievalEngine</code></td><td>t_knowledge_base、t_kb_document、t_kb_chunk</td></tr>
+              <tr><td><span class="svc ai">ka-ai</span></td><td>9002</td><td><code class="inline">/api/ai/**</code></td><td><code class="inline">ChatController</code> → <code class="inline">ChatService</code>、各 <code class="inline">*Tools</code></td><td>t_ai_session、t_ai_message、t_ai_tool、t_ai_tool_log</td></tr>
+              <tr><td><span class="svc ticket">ka-ticket</span></td><td>9003</td><td><code class="inline">/api/ticket/**</code></td><td><code class="inline">TicketController</code>、<code class="inline">TicketStateMachine</code></td><td>t_ticket、t_ticket_log</td></tr>
+              <tr><td><span class="svc eval">ka-eval</span></td><td>9004</td><td><code class="inline">/api/eval/**</code></td><td><code class="inline">EvalController</code>、<code class="inline">EvalService</code>、<code class="inline">FeedbackService</code></td><td>t_eval_dataset、t_eval_qa、t_eval_run、t_feedback、t_pending_qa</td></tr>
+              <tr><td><span class="svc biz">ka-biz</span></td><td>9005</td><td><code class="inline">/api/biz/**</code></td><td><code class="inline">BizController</code></td><td>t_biz_order、t_biz_course</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>一条问答请求的完整旅程（重点）</h3>
+        <p>以用户在「智能问答」页面输入 <code class="inline">AI Agent 开发实战课还有名额吗？</code> 为例，请求经过的 12 个步骤：</p>
+        <div class="steps">
+          <div class="step"><div class="n">1</div><div class="step-body"><b class="t">前端发送 SSE 流式请求</b><p><span class="path">knowact-web/src/views/Chat.vue</span> 的 <code class="inline">send()</code> 调用 <span class="path">src/api/http.js</span> 的 <code class="inline">streamChat()</code>：用 <code class="inline">fetch POST /api/ai/chat/stream</code>（带 token 与 body：sessionId、message、kbIds、useTools），而不是 <code class="inline">EventSource</code>，因为要 POST + 自定义请求头。</p></div></div>
+          <div class="step"><div class="n">2</div><div class="step-body"><b class="t">Vite 代理 → 网关统一鉴权</b><p>开发环境 <code class="inline">/api</code> 被代理到 <code class="inline">http://127.0.0.1:8080</code>。网关 <code class="inline">JwtAuthGlobalFilter</code> 校验 <code class="inline">Authorization: Bearer &lt;token&gt;</code>，解析出 <code class="inline">uid / tid / username / role</code>，写入下游请求头 <code class="inline">X-User-Id</code>、<code class="inline">X-Tenant-Id</code> 等（并先删除客户端伪造的同名头）。</p></div></div>
+          <div class="step"><div class="n">3</div><div class="step-body"><b class="t">网关路由到 ka-ai</b><p>匹配路由 <code class="inline">/api/ai/** → lb://ka-ai</code>，从 Nacos 拿到实例 <code class="inline">127.0.0.1:9002</code> 并转发。</p></div></div>
+          <div class="step"><div class="n">4</div><div class="step-body"><b class="t">下游过滤器恢复用户上下文</b><p><code class="inline">UserContextFilter</code>（在 ka-common，所有业务服务自动生效）从请求头读取用户信息放入 ThreadLocal <code class="inline">UserContext</code>，请求结束在 <code class="inline">finally</code> 里清理。</p></div></div>
+          <div class="step"><div class="n">5</div><div class="step-body"><b class="t">ChatService 开 SSE 流 + 异步线程</b><p><code class="inline">ChatController.stream()</code> → <code class="inline">ChatService.streamChat()</code> 创建 180 秒超时的 <code class="inline">SseEmitter</code>，把真正的处理丢给 <code class="inline">chatExecutor</code> 线程池（<code class="inline">ai-chat-*</code>，核心 4 / 最大 16 / 队列 50），立即返回 emitter 给 Tomcat。</p></div></div>
+          <div class="step"><div class="n">6</div><div class="step-body"><b class="t">校验参数、创建/校验会话、保存用户消息</b><p>问题不能为空且 ≤ 2000 字；带 sessionId 时必须属于当前租户且是当前用户，否则推送 <code class="inline">error</code> 事件结束；新会话则插入 <code class="inline">t_ai_session</code>（标题取问题前 36 字）。用户消息写入 <code class="inline">t_ai_message</code>（role=USER）。随后推送第一个 SSE 事件 <b>meta</b>：<code class="inline">{ sessionId, userMessageId, title }</code>。</p></div></div>
+          <div class="step"><div class="n">7</div><div class="step-body"><b class="t">调用知识库做混合检索</b><p>通过 OpenFeign <code class="inline">KnowledgeClient.retrieve()</code> 调 ka-knowledge 的 <code class="inline">POST /internal/retrieve</code>：参数为当前租户、选中的 kbIds、原问题、topK=5、mode=hybrid、vectorWeight=0.6、minScore=0.16。ka-knowledge 用 BM25 + 向量余弦加权打分，返回最相关的 5 个切片。随后推送第二个 SSE 事件 <b>citations</b>（带编号、文档名、原文、分数）。</p></div></div>
+          <div class="step"><div class="n">8</div><div class="step-body"><b class="t">准备工具 + 历史消息 + 系统提示词</b><p><code class="inline">ToolRegistry.whitelistedCallbacks()</code> 只返回 <code class="inline">t_ai_tool</code> 中 <code class="inline">enabled=1 且 whitelisted=1</code> 的工具；<code class="inline">ToolContext</code> 里塞入租户/用户/会话/状态对象；从 Redis 取最近 10 条历史消息转成 Spring AI 的 UserMessage/AssistantMessage；系统提示词包含 5 条规则 + 编号后的参考资料。</p></div></div>
+          <div class="step"><div class="n">9</div><div class="step-body"><b class="t">Spring AI 流式调用模型，逐 token 推送</b><p><code class="inline">chatClientBuilder.build().prompt().system(...).messages(...).toolCallbacks(...).toolContext(...).stream().content()</code>，模型可能先触发 Function Calling（例如 <code class="inline">query_course_stock</code> 调 ka-biz，或 <code class="inline">create_ticket</code> 调 ka-ticket），每个 token 通过 SSE 事件 <b>delta</b> <code class="inline">{ t: "..." }</code> 推给前端；前端实时拼接显示。</p></div></div>
+          <div class="step"><div class="n">10</div><div class="step-body"><b class="t">引用溯源标注 + 置信度评估</b><p>回答生成完后，检查正文里是否出现 <code class="inline">[1]</code>、<code class="inline">[2]</code> 等引用编号，标记每个 citation 的 <code class="inline">used</code>；<code class="inline">ConfidenceEvaluator</code> 按「工具是否成功 / 是否有引用 / 最高检索分 / 是否用了引用 / 是否像拒答」打分（0.10 ~ 0.96）。</p></div></div>
+          <div class="step"><div class="n">11</div><div class="step-body"><b class="t">低置信自动建工单（人工兜底）</b><p>当 <code class="inline">confidence &lt; 0.45</code>（可配置）时判定 <code class="inline">needHuman=true</code>；如果模型本次没有通过 <code class="inline">create_ticket</code> 建过单（<code class="inline">state.createdTicket == null</code>），则调用 ka-ticket 内部接口自动建单，来源 <code class="inline">AI_FALLBACK</code>；若工具已建单则直接复用，避免重复工单。</p></div></div>
+          <div class="step"><div class="n">12</div><div class="step-body"><b class="t">落库、更新缓存、推送 done 并关闭流</b><p>把助手回答（含 citations、toolCalls JSON、confidence、needHuman、ticketId/ticketNo、耗时）写入 <code class="inline">t_ai_message</code>；刷新 <code class="inline">t_ai_session</code> 统计；把本轮两条消息追加到 Redis 最近上下文；推送最后一个 SSE 事件 <b>done</b>（前端据此展示置信度、引用、工具调用、工单号、耗时），最后 <code class="inline">emitter.complete()</code>。</p></div></div>
+        </div>
+
+        <div class="note key"><b>三个贯穿全项目的设计原则：</b><br>
+          1. <b>统一鉴权、下游零验签</b>：只有网关解析 JWT，下游靠网关透传的 <code class="inline">X-User-*</code> 头取用户，公共过滤器 <code class="inline">UserContextFilter</code> 统一恢复。<br>
+          2. <b>多租户隔离</b>：JWT 携带 <code class="inline">tid</code>；所有业务 Mapper 都带 <code class="inline">tenant_id</code> 条件；工具、Feign 内部调用也显式传 tenantId。<br>
+          3. <b>AI 输出可溯源、可兜底</b>：回答带引用片段；没依据 / 低置信就降置信度并自动转人工工单；所有工具调用可审计（<code class="inline">t_ai_tool_log</code>）。
+        </div>
+      </section>
+
+      <!-- ==================== 1. 工程结构与配置 ==================== -->
+      <section class="sec" id="project">
+        <div class="sec-head">
+          <div class="sec-no">1</div>
+          <div>
+            <h2>工程结构 &amp; Nacos 配置：7 个服务怎么拼起来</h2>
+            <p>父工程 Maven 聚合，所有服务继承同一个依赖管理；公共配置放 Nacos 配置中心，本地 yml 只放私有配置。</p>
+          </div>
+        </div>
+
+        <h3>模块职责</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>模块</th><th>类型</th><th>作用</th><th>关键说明</th></tr></thead>
+            <tbody>
+              <tr><td><code class="inline">ka-common</code></td><td>公共 jar</td><td>统一返回、异常、JWT 工具、用户上下文</td><td>被全部 7 个服务依赖；额外带入了 <code class="inline">spring-cloud-starter-alibaba-nacos-config</code>，所有服务自动具备引配置能力</td></tr>
+              <tr><td><code class="inline">ka-gateway</code></td><td>可启动服务</td><td>Spring Cloud Gateway 网关</td><td>纯 API 网关，没有页面；根路径 <code class="inline">/</code> 返回 404 是正常的</td></tr>
+              <tr><td><code class="inline">ka-auth</code></td><td>可启动服务</td><td>登录、注册、当前用户、同租户用户列表</td><td>签发 JWT；登录/注册/health 在网关白名单内</td></tr>
+              <tr><td><code class="inline">ka-knowledge</code></td><td>可启动服务</td><td>知识库 CRUD、文档解析/切片/向量化/检索、评测内存索引</td><td>同时提供 <code class="inline">/api/knowledge/**</code> 对外和 <code class="inline">/internal/**</code> 内部接口</td></tr>
+              <tr><td><code class="inline">ka-ai</code></td><td>可启动服务</td><td>RAG 问答、SSE、工具调用、会话记忆、人工兜底</td><td>依赖 Spring AI、Redis、Feign 调 knowledge/ticket/biz</td></tr>
+              <tr><td><code class="inline">ka-ticket</code></td><td>可启动服务</td><td>工单状态机、分配/处理/回访、操作日志</td><td>被 ka-ai 通过 <code class="inline">/internal/ticket/create</code> 调用</td></tr>
+              <tr><td><code class="inline">ka-eval</code></td><td>可启动服务</td><td>QA 评测集、运行评测、看板、赞踩反馈闭环</td><td>通过 Feign 调 ka-knowledge 建索引/检索/写入 QA 文档</td></tr>
+              <tr><td><code class="inline">ka-biz</code></td><td>可启动服务</td><td>订单 / 课程库存模拟数据</td><td>给 Agent 工具提供真实查询源</td></tr>
+              <tr><td><code class="inline">knowact-web</code></td><td>前端</td><td>Vue3 + Vue Router + Element Plus + Axios + ECharts</td><td>8 个功能页面 + 登录页；Vite 端口 5173，代理 <code class="inline">/api → 8080</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Nacos 配置中心怎么接的</h3>
+        <div class="grid g2">
+          <div class="card accent">
+            <h4>公共配置放 Nacos</h4>
+            <p>命名空间 <code class="inline">knowact</code>（显示名「KnowAct 平台」），<code class="inline">group=DEFAULT_GROUP</code>，<code class="inline">dataId=knowact-common.yaml</code>。内容源文件在 <span class="path">nacos/knowact-common.yaml</span>，由 <span class="path">scripts/init-nacos-config.ps1</span> 通过 Nacos OpenAPI 发布（会自动写入 MySQL 的 <code class="inline">nacos.config_info</code>）。<b>仓库不保存明文口令与密钥：</b>MySQL 密码、Redis 密码、JWT 密钥都写成 <code class="inline">${ENV_VAR}</code> 占位，本地值放在根目录 <code class="inline">.env</code>（已被 gitignore，模板 <code class="inline">.env.example</code>），由启动脚本加载到环境变量后解析。</p>
+            <div class="kv">
+              <span><b>数据源</b> ${KNOWACT_DB_*} 环境变量</span>
+              <span><b>Redis</b> ${KNOWACT_REDIS_PASSWORD}</span>
+              <span><b>JWT</b> ${KNOWACT_JWT_SECRET} + expire-hours</span>
+              <span><b>MyBatis</b> 驼峰映射</span>
+              <span><b>日志</b> com.knowact=INFO</span>
+            </div>
+          </div>
+          <div class="card vl">
+            <h4>每个服务的 application.yml</h4>
+            <p>只保留私有配置：端口、<code class="inline">spring.application.name</code>、Nacos 地址、服务专属配置（AI 模型/RAG 参数、上传目录、网关路由、OpenFeign 超时等）。第一行就通过 <code class="inline">spring.config.import</code> 引入公共配置：</p>
+          </div>
+        </div>
+        <div class="code"><div class="code-bar"><span class="fname">ka-auth/src/main/resources/application.yml（其他 6 个服务同理）</span><button class="copy">复制</button></div><pre><code data-lang="yaml">server:
+  port: 9000
+
+spring:
+  application:
+    name: ka-auth
+  config:
+    # 公共配置（数据源、Redis、JWT、MyBatis、日志）统一由 Nacos 下发
+    import: "nacos:knowact-common.yaml?group=DEFAULT_GROUP&amp;refreshEnabled=true"
+  cloud:
+    nacos:
+      config:
+        server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
+        username: ${NACOS_USERNAME}
+        password: ${NACOS_PASSWORD}
+        group: DEFAULT_GROUP
+        namespace: knowact        # 关键：自定义命名空间，见下方注意点
+        file-extension: yaml
+      discovery:                  # 服务注册发现仍使用默认 public 命名空间
+        server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
+        username: ${NACOS_USERNAME}
+        password: ${NACOS_PASSWORD}
+        ip: 127.0.0.1</code></pre></div>
+        <div class="note tip"><b>环境变量约定：</b><code class="inline">.env.example</code> 是仓库里的模板（只有占位符）；复制成 <code class="inline">.env</code> 填入本机值后，<code class="inline">scripts/start-all.ps1</code> 与 <code class="inline">scripts/init-nacos-config.ps1</code> 会自动加载（已存在的系统环境变量优先）。手动 <code class="inline">java -jar</code> 前先执行 <code class="inline">. .\scripts\load-env.ps1</code>。必填：<code class="inline">NACOS_USERNAME / NACOS_PASSWORD / KNOWACT_DB_PASSWORD / KNOWACT_REDIS_PASSWORD / KNOWACT_JWT_SECRET</code>，AI 问答另需 <code class="inline">DEEPSEEK_API_KEY</code>。</div>
+        <div class="note warn"><b>踩坑记录：为什么配置要放自定义命名空间 <code class="inline">knowact</code>，而不是默认 public？</b><br>
+          本机 Nacos 服务端是 2.1.0，而 Spring Cloud Alibaba 2025 自带的 nacos-client 是 3.0.3。3.x 客户端在默认 <code class="inline">public</code> 命名空间下读取配置会拿到空内容（日志表现：<code class="inline">config[dataId=knowact-common.yaml, group=DEFAULT_GROUP] is empty</code>），改用自定义命名空间即可正常读取。注册发现不受影响，仍在 public。启动成功的标志日志：<code class="inline">[Nacos Config] Load config[dataId=knowact-common.yaml, group=DEFAULT_GROUP] success</code>。
+        </div>
+
+        <h3>启动顺序与命令</h3>
+        <div class="steps">
+          <div class="step"><div class="n">1</div><div class="step-body"><b class="t">准备环境变量 + 基础设施</b><p>复制 <code class="inline">.env.example</code> 为 <code class="inline">.env</code> 并填写本机真实账号/密码/JWT 密钥/DeepSeek Key（<code class="inline">.env</code> 已被 gitignore）；MySQL（3306）、Redis（6379）、Nacos（8848）已启动；首次执行 <span class="path">sql/init.sql</span> 初始化 <code class="inline">knowact</code> 库。</p></div></div>
+          <div class="step"><div class="n">2</div><div class="step-body"><b class="t">初始化 Nacos 配置</b><p><code class="inline">powershell -ExecutionPolicy Bypass -File scripts\init-nacos-config.ps1</code>（自动读取 <code class="inline">.env</code> 中的 <code class="inline">NACOS_USERNAME / NACOS_PASSWORD / NACOS_SERVER_ADDR</code>）：创建命名空间 → 清理旧配置 → 发布 <code class="inline">knowact-common.yaml</code>。</p></div></div>
+          <div class="step"><div class="n">3</div><div class="step-body"><b class="t">构建 + 启动后端</b><p><code class="inline">mvn -DskipTests package</code> 后运行 <code class="inline">scripts\start-all.ps1</code>（自动把 <code class="inline">.env</code> 加载到子进程环境变量），按顺序拉起 6 个业务服务 + 网关（日志输出到 <code class="inline">logs/ka-*.log</code>）。</p></div></div>
+          <div class="step"><div class="n">4</div><div class="step-body"><b class="t">启动前端</b><p><code class="inline">cd knowact-web; npm install; npm run dev</code>。5173 被占用时 Vite 会自动换端口（例如 5174），看终端输出的地址即可。</p></div></div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. ka-common ==================== -->
+      <section class="sec" id="common">
+        <div class="sec-head">
+          <div class="sec-no">2</div>
+          <div>
+            <h2>公共模块 ka-common：7 个服务共用的地基</h2>
+            <p>包名 <code class="inline">com.knowact.common</code>，只有 10 个类，但统一了返回格式、异常处理、鉴权工具、用户上下文和 JSON 工具。</p>
+          </div>
+        </div>
+
+        <div class="grid g3">
+          <div class="card accent"><h4>Result&lt;T&gt;</h4><p>统一响应体 <code class="inline">{ code, message, data }</code>。成功 <code class="inline">code=200</code>；失败由 <code class="inline">Result.fail(code, msg)</code> 构造，比如网关 401、业务异常 400/404/403。</p></div>
+          <div class="card accent"><h4>PageResult&lt;T&gt;</h4><p>分页结构 <code class="inline">{ total, list }</code>，工单、会话、工具日志、反馈、待补充问答等列表统一返回它。</p></div>
+          <div class="card accent"><h4>BizException</h4><p>业务异常，可带错误码（默认 400）。业务代码里直接 <code class="inline">throw new BizException("...")</code> 或 <code class="inline">new BizException(404, "...")</code>。</p></div>
+        </div>
+        <div class="grid g3">
+          <div class="card tl"><h4>GlobalExceptionHandler</h4><p><code class="inline">@RestControllerAdvice</code> 捕获 <code class="inline">BizException</code> 转为 <code class="inline">Result.fail(e.getCode(), e.getMessage())</code>，并兜底其它异常为 500，避免每个 Controller 写 try-catch。</p></div>
+          <div class="card tl"><h4>JwtUtil（基于 Hutool）</h4><p>静态方法 <code class="inline">create(secret, expireHours, uid, tid, username, role)</code> 和 <code class="inline">parse(secret, token)</code>。payload 固定 4 个业务字段 + iat/exp。</p></div>
+          <div class="card tl"><h4>JsonUtil</h4><p>封装 Jackson 的 <code class="inline">toJson</code> / <code class="inline">parse</code> / <code class="inline">parseStringList</code>，用于把向量数组、引用、工具调用、期望文档列表等存成 JSON 字段再读回。</p></div>
+        </div>
+        <div class="grid g2">
+          <div class="card vl"><h4>AuthHeaders / AuthUser / UserContext</h4><p><code class="inline">AuthHeaders</code> 定义网关透传的 4 个头：<code class="inline">X-User-Id / X-Tenant-Id / X-Username / X-Role</code>。<code class="inline">UserContext</code> 是 ThreadLocal 持有 <code class="inline">AuthUser</code>，提供 <code class="inline">userId() / tenantId() / username() / role() / require() / isAdmin()</code>，没有登录信息时 <code class="inline">require()</code> 直接抛 401。</p></div>
+          <div class="card vl"><h4>UserContextFilter</h4><p>继承 <code class="inline">OncePerRequestFilter</code> 的 Servlet 过滤器，被各服务启动类扫描到（<code class="inline">scanBasePackages = "com.knowact"</code>），每次请求从网关请求头恢复用户上下文，<b>finally 中一定 clear()</b>，防止线程池复用导致用户串号。</p></div>
+        </div>
+
+        <div class="code"><div class="code-bar"><span class="fname">ka-common/.../context/UserContextFilter.java</span><button class="copy">复制</button></div><pre><code data-lang="java">@Component
+public class UserContextFilter extends OncePerRequestFilter {
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
+        String userId = request.getHeader(AuthHeaders.USER_ID);
+        String tenantId = request.getHeader(AuthHeaders.TENANT_ID);
+        try {
+            if (userId != null &amp;&amp; tenantId != null) {
+                UserContext.set(new AuthUser(
+                        Long.valueOf(userId),
+                        Long.valueOf(tenantId),
+                        request.getHeader(AuthHeaders.USERNAME),
+                        request.getHeader(AuthHeaders.ROLE)));
+            }
+            chain.doFilter(request, response);
+        } finally {
+            UserContext.clear();   // 必须清理，避免线程复用串用户
+        }
+    }
+}</code></pre></div>
+
+        <div class="code"><div class="code-bar"><span class="fname">ka-common/.../util/JwtUtil.java（核心两段）</span><button class="copy">复制</button></div><pre><code data-lang="java">// 签发：payload 只有 4 个业务字段 + iat + exp
+public static String create(String secret, long expireHours, Long userId, Long tenantId, String username, String role) {
+    Date now = new Date();
+    return JWT.create()
+            .setPayload("uid", userId).setPayload("tid", tenantId)
+            .setPayload("username", username).setPayload("role", role)
+            .setPayload("iat", now)
+            .setExpiresAt(DateUtil.offsetHour(now, (int) expireHours))
+            .setKey(secret.getBytes(StandardCharsets.UTF_8))
+            .sign();
+}
+
+// 校验：验签 + 校验过期时间，失败统一抛 IllegalArgumentException
+public static Map&lt;String, Object&gt; parse(String secret, String token) {
+    try {
+        JWT jwt = JWTUtil.parseToken(token).setKey(secret.getBytes(StandardCharsets.UTF_8));
+        if (!jwt.verify()) throw new IllegalArgumentException("token 签名无效");
+        JWTValidator.of(jwt).validateDate();
+        return jwt.getPayloads();
+    } catch (Exception e) {
+        throw new IllegalArgumentException("token 无效或已过期");
+    }
+}</code></pre></div>
+        <div class="note info"><b>为什么 JWT 密钥能两端通用？</b> <code class="inline">knowact.jwt.secret</code> 与 <code class="inline">knowact.jwt.expire-hours</code> 放在 Nacos 公共配置里，ka-auth 签发和 ka-gateway 验签读取的是同一份值；改密钥只需改 Nacos 配置并重启/刷新，不用逐个服务改文件。</div>
+      </section>
+
+      <!-- ==================== 3. 网关 ==================== -->
+      <section class="sec" id="gateway">
+        <div class="sec-head">
+          <div class="sec-no">3</div>
+          <div>
+            <h2>网关 ka-gateway：所有请求唯一的大门</h2>
+            <p>核心就一个 <code class="inline">JwtAuthGlobalFilter</code>（全局过滤器）+ yml 里的 6 条路由 + 跨域配置。网关本身不查数据库、不写业务逻辑。</p>
+          </div>
+        </div>
+
+        <h3>JwtAuthGlobalFilter 的五步逻辑</h3>
+        <div class="code"><div class="code-bar"><span class="fname">ka-gateway/.../filter/JwtAuthGlobalFilter.java（节选）</span><button class="copy">复制</button></div><pre><code data-lang="java">private static final List&lt;String&gt; WHITELIST = List.of(
+        "/api/auth/login", "/api/auth/register", "/api/auth/health");
+
+@Override
+public Mono&lt;Void&gt; filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+    ServerHttpRequest request = exchange.getRequest();
+    String path = request.getURI().getPath();
+    // 1) OPTIONS 预检请求、白名单路径直接放行
+    if (HttpMethod.OPTIONS.equals(request.getMethod())
+            || WHITELIST.stream().anyMatch(p -&gt; matcher.match(p, path))) {
+        return chain.filter(exchange);
+    }
+    // 2) 必须带 Authorization: Bearer xxx
+    String auth = request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
+    if (auth == null || !auth.startsWith("Bearer ")) {
+        return unauthorized(exchange.getResponse(), "请先登录");
+    }
+    try {
+        // 3) 验签 + 解析 payload（uid/tid/username/role）
+        Map&lt;String, Object&gt; payload = JwtUtil.parse(secret, auth.substring(7));
+        Long userId = ((Number) payload.get("uid")).longValue();
+        Long tenantId = ((Number) payload.get("tid")).longValue();
+        String username = String.valueOf(payload.get("username"));
+        String role = String.valueOf(payload.get("role"));
+        // 4) 先删客户端伪造的同名头，再写入真实用户信息
+        ServerHttpRequest mutated = request.mutate().headers(headers -&gt; {
+            headers.remove(AuthHeaders.USER_ID);
+            headers.remove(AuthHeaders.TENANT_ID);
+            headers.remove(AuthHeaders.USERNAME);
+            headers.remove(AuthHeaders.ROLE);
+            headers.set(AuthHeaders.USER_ID, String.valueOf(userId));
+            headers.set(AuthHeaders.TENANT_ID, String.valueOf(tenantId));
+            headers.set(AuthHeaders.USERNAME, username);
+            headers.set(AuthHeaders.ROLE, role);
+        }).build();
+        return chain.filter(exchange.mutate().request(mutated).build());
+    } catch (Exception e) {
+        // 5) token 过期/签名错：返回 HTTP 401 + JSON { code: 401, message: ... }
+        return unauthorized(exchange.getResponse(), "登录已过期，请重新登录");
+    }
+}
+// 过滤器顺序 -100，保证在路由转发之前执行
+@Override public int getOrder() { return -100; }</code></pre></div>
+
+        <h4>细节说明</h4>
+        <ul>
+          <li><b>白名单只有 3 个</b>：<code class="inline">/api/auth/login</code>、<code class="inline">/api/auth/register</code>、<code class="inline">/api/auth/health</code>。其余 <code class="inline">/api/**</code> 都必须带合法 token。</li>
+          <li><b>防伪造</b>：外部可以直接传 <code class="inline">X-User-Id</code> 头，所以网关在校验通过后先 <code class="inline">headers.remove(...)</code> 再 <code class="inline">headers.set(...)</code>，下游只信任网关写入的值。</li>
+          <li><b>401 响应格式</b>：HTTP 状态码 401 + <code class="inline">Result.fail(401, message)</code> JSON，前端拦截器收到 401 会清 token 并跳登录页。</li>
+          <li><b>纯 API 网关</b>：没有配置 <code class="inline">/</code> 路由，浏览器直接访问 <code class="inline">http://localhost:8080/</code> 返回 404 属正常；验证网关请访问 <code class="inline">/api/auth/health</code>。</li>
+          <li><b>CorsConfig</b>：统一配置跨域，允许前端开发地址访问。</li>
+        </ul>
+
+        <h3>路由表（<span class="path">ka-gateway/src/main/resources/application.yml</span>）</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>路由 ID</th><th>断言 Path</th><th>转发目标</th><th>服务端口</th></tr></thead>
+            <tbody>
+              <tr><td>ka-auth</td><td><code class="inline">/api/auth/**</code></td><td><code class="inline">lb://ka-auth</code></td><td>9000</td></tr>
+              <tr><td>ka-knowledge</td><td><code class="inline">/api/knowledge/**</code></td><td><code class="inline">lb://ka-knowledge</code></td><td>9001</td></tr>
+              <tr><td>ka-ai</td><td><code class="inline">/api/ai/**</code></td><td><code class="inline">lb://ka-ai</code></td><td>9002</td></tr>
+              <tr><td>ka-ticket</td><td><code class="inline">/api/ticket/**</code></td><td><code class="inline">lb://ka-ticket</code></td><td>9003</td></tr>
+              <tr><td>ka-eval</td><td><code class="inline">/api/eval/**</code></td><td><code class="inline">lb://ka-eval</code></td><td>9004</td></tr>
+              <tr><td>ka-biz</td><td><code class="inline">/api/biz/**</code></td><td><code class="inline">lb://ka-biz</code></td><td>9005</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note tip"><b>内部接口为什么不走网关？</b> 各服务的 <code class="inline">/internal/**</code> 没有配置任何 <code class="inline">/api/**</code> 转发规则，因此外部无法通过 8080 访问；服务之间通过 OpenFeign + Nacos 服务名直连（<code class="inline">lb://ka-xxx</code>），由内部调用方显式传 <code class="inline">tenantId</code>。</div>
+      </section>
+
+      <!-- ==================== 4. ka-auth ==================== -->
+      <section class="sec" id="auth">
+        <div class="sec-head">
+          <div class="sec-no">4</div>
+          <div>
+            <h2>认证与多租户 ka-auth：登录、注册、token 是怎么来的</h2>
+            <p>核心类：<span class="path">ka-auth/src/main/java/com/knowact/auth/service/AuthService.java</span>。所有登录/注册成功都返回 <code class="inline">{ token, user }</code>。</p>
+          </div>
+        </div>
+
+        <h3>登录流程 <code class="inline">POST /api/auth/login</code></h3>
+        <div class="steps">
+          <div class="step"><div class="n">1</div><div class="step-body"><b class="t">参数校验</b><p>用户名或密码为空 → <code class="inline">BizException("用户名和密码不能为空")</code>。</p></div></div>
+          <div class="step"><div class="n">2</div><div class="step-body"><b class="t">按用户名查用户</b><p><code class="inline">userMapper.findByUsername(username.trim())</code>，查不到或 <code class="inline">BCrypt.checkpw(明文, 数据库密文)</code> 不通过 → 统一提示「用户名或密码错误」（不暴露是哪个错）。</p></div></div>
+          <div class="step"><div class="n">3</div><div class="step-body"><b class="t">检查账号状态</b><p><code class="inline">status != 1</code> → 「账号已被禁用」。</p></div></div>
+          <div class="step"><div class="n">4</div><div class="step-body"><b class="t">签发 JWT + 组装用户信息</b><p><code class="inline">buildResponse(user)</code>：查租户名 → <code class="inline">JwtUtil.create(secret, expireHours, user.id, user.tenantId, username, role)</code> → 返回 <code class="inline">AuthResponse(token, UserVO)</code>。secret 和 expireHours 来自 Nacos 公共配置。</p></div></div>
+        </div>
+
+        <h3>注册流程 <code class="inline">POST /api/auth/register</code>（一个接口两种身份）</h3>
+        <div class="grid g2">
+          <div class="card tl">
+            <h4>情况 A：填了 <code class="inline">tenantCode</code>（加入已有租户）</h4>
+            <ul>
+              <li>按 <code class="inline">tenantCode</code> 查 <code class="inline">t_tenant</code>，不存在报错</li>
+              <li>新用户角色固定 <code class="inline">USER</code></li>
+              <li>不创建新租户</li>
+            </ul>
+          </div>
+          <div class="card vl">
+            <h4>情况 B：没填 <code class="inline">tenantCode</code>（创建一个新团队）</h4>
+            <ul>
+              <li>新建 <code class="inline">t_tenant</code>：名称默认「用户名 + 的团队」，编码 <code class="inline">"T" + 6 位随机大写字母</code></li>
+              <li>新用户角色为 <code class="inline">ADMIN</code></li>
+            </ul>
+          </div>
+        </div>
+        <p>共同逻辑：用户名 ≥ 3 个字符、密码 ≥ 6 位、用户名唯一；密码用 <code class="inline">BCrypt.hashpw(password, BCrypt.gensalt())</code> 加密；整个注册方法带 <code class="inline">@Transactional</code>（建租户 + 建用户要么都成功要么都回滚）；注册成功直接签发 token，前端无需再登录一次。</p>
+
+        <h3>接口清单</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>方法 &amp; 路径</th><th>鉴权</th><th>逻辑</th></tr></thead>
+            <tbody>
+              <tr><td><code class="inline">GET /api/auth/health</code></td><td>白名单</td><td>返回 <code class="inline">{ status: "UP", service: "ka-auth" }</code>，用于验证网关链路</td></tr>
+              <tr><td><code class="inline">POST /api/auth/login</code></td><td>白名单</td><td>用户名密码登录，返回 token + UserVO</td></tr>
+              <tr><td><code class="inline">POST /api/auth/register</code></td><td>白名单</td><td>加入租户或创建新租户并注册</td></tr>
+              <tr><td><code class="inline">GET /api/auth/me</code></td><td>需登录</td><td>用 <code class="inline">UserContext.userId()</code> 查当前用户 + 租户名</td></tr>
+              <tr><td><code class="inline">GET /api/auth/users</code></td><td>需登录</td><td>列出当前租户全部用户（工单分配处理人下拉框使用）</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note info"><b>多租户从哪里开始？</b> 注册时确定 <code class="inline">tenantId</code> → 登录时把 <code class="inline">tid</code> 写进 JWT → 网关解析后放进 <code class="inline">X-Tenant-Id</code> → 业务服务的 Mapper 全部带 <code class="inline">where tenant_id = #{tenantId}</code>。种子数据里：租户 1 有 admin/agent1/agent2/user1，租户 2 有 admin2/user2；两个租户的数据互相不可见。</div>
+      </section>
+
+      <!-- ==================== 5. ka-knowledge ==================== -->
+      <section class="sec" id="knowledge">
+        <div class="sec-head">
+          <div class="sec-no">5</div>
+          <div>
+            <h2>知识库 ka-knowledge：从文件到向量，再到混合检索</h2>
+            <p>这是整个 RAG 的数据地基。核心链路：<b>上传/文本入库 → 解析 → 切片 → 向量化 → 落库</b>；查询时 <b>BM25 + 向量余弦 → 加权融合 → topK</b>。</p>
+          </div>
+        </div>
+
+        <h3>5.1 知识库配置：切片与向量模型都在知识库上</h3>
+        <p><code class="inline">t_knowledge_base</code> 每行保存一套切片与向量配置：<code class="inline">embedding_model</code>（默认 <code class="inline">local-hash-512</code>）、<code class="inline">chunk_strategy</code>（默认 <code class="inline">recursive</code>）、<code class="inline">chunk_size</code>（默认 500）、<code class="inline">chunk_overlap</code>（默认 80）。创建/修改知识库时 <code class="inline">KnowledgeService</code> 会做两件兜底：</p>
+        <ul>
+          <li>模型必须存在于 <code class="inline">EmbeddingService.listModels()</code>，否则报「不支持的 Embedding 模型」；</li>
+          <li>参数钳制：<code class="inline">clampSize</code> 限制在 <b>50 ~ 4000</b>；<code class="inline">clampOverlap</code> 限制在 <b>0 ~ size-1</b>。文档级别可以覆盖知识库的策略/大小/重叠（<code class="inline">t_kb_document.strategy / chunk_size / chunk_overlap</code>），为空则用知识库的设置。</li>
+        </ul>
+
+        <h3>5.2 文档上传：先落盘落库，再异步入库</h3>
+        <div class="code"><div class="code-bar"><span class="fname">ka-knowledge/.../service/KnowledgeService.java → uploadDocument()</span><button class="copy">复制</button></div><pre><code data-lang="java">public KbDocument uploadDocument(Long kbId, MultipartFile file) {
+    KnowledgeBase kb = getBase(kbId);                       // 校验知识库属于当前租户
+    // 1) 清洗文件名，取扩展名并校验白名单：pdf / docx / md / markdown / txt
+    String ext = ...;
+    String fileType = ALLOWED_TYPES.get(ext);
+    if (fileType == null) throw new BizException("仅支持 pdf、docx、md、txt 文件");
+    // 2) 保存到 data/uploads/{tenantId}/{kbId}/{uuid}.{ext}
+    Path dir = Path.of(uploadDir).toAbsolutePath().normalize()
+            .resolve(String.valueOf(kb.getTenantId())).resolve(String.valueOf(kbId));
+    Files.createDirectories(dir);
+    Path target = dir.resolve(UUID.randomUUID().toString().replace("-", "") + "." + fileType);
+    file.transferTo(target.toFile());
+    // 3) 插入 t_kb_document，状态 PENDING
+    KbDocument doc = new KbDocument();
+    doc.setKbId(kbId); doc.setTenantId(kb.getTenantId()); doc.setName(original);
+    doc.setFileType(fileType); doc.setFilePath(target.toString());
+    doc.setFileSize(file.getSize()); doc.setStatus("PENDING"); doc.setCreatedBy(UserContext.userId());
+    docMapper.insert(doc);
+    // 4) 丢给异步线程池处理，接口立即返回 PENDING 文档
+    ingestService.ingestAsync(doc.getId());
+    return docMapper.findById(doc.getId(), kb.getTenantId());
+}</code></pre></div>
+        <div class="grid g2">
+          <div class="card accent"><h4>异步线程池</h4><p><span class="path">ka-knowledge/.../config/AsyncConfig.java</span> 定义 <code class="inline">ingestExecutor</code>：核心 2、最大 4、队列 100、线程名前缀 <code class="inline">kb-ingest-</code>。<code class="inline">@Async("ingestExecutor")</code> 让解析/向量化不阻塞上传接口；前端在文档列表轮询状态直到 <code class="inline">DONE</code> 或 <code class="inline">FAILED</code>。</p></div>
+          <div class="card vl"><h4>文本/QA 文档入库</h4><p><code class="inline">POST /bases/{kbId}/documents/text</code> 直接存 <code class="inline">content</code>（无需文件解析）；反馈审核通过时 ka-knowledge 的 <code class="inline">createQaDoc</code> 生成 <code class="inline">fileType=qa</code>、<code class="inline">strategy=qa</code>、内容为「问题：...\n答案：...」的文档，并<b>同步</b>调用 <code class="inline">ingestNow</code> 立即入库，方便马上能检索到。</p></div>
+        </div>
+
+        <h3>5.3 入库流水线：IngestService.doIngest()</h3>
+        <p>文档状态机：</p>
+        <div class="stateflow">
+          <span class="st gray">PENDING</span><span class="ar">→</span>
+          <span class="st blue">PARSING</span><span class="ar">→</span>
+          <span class="st blue">CHUNKING</span><span class="ar">→</span>
+          <span class="st violet">EMBEDDING</span><span class="ar">→</span>
+          <span class="st green">DONE</span>
+          <span class="ar" style="margin-left:8px">/</span>
+          <span class="st rose">FAILED</span>
+          <span class="ar">→</span><span class="st gray">重新索引 → PENDING</span>
+        </div>
+        <div class="steps">
+          <div class="step"><div class="n">1</div><div class="step-body"><b class="t">PARSING · 解析文本</b><p>如果 <code class="inline">t_kb_document.content</code> 已有内容（文本入库/QA 文档），直接使用；否则 <code class="inline">DocumentParser.parse(Path, fileType)</code> 从文件解析：<br>
+            · <b>pdf</b>：PDFBox <code class="inline">PDFTextStripper</code>，<code class="inline">setSortByPosition(true)</code> 按版面顺序取文本；<br>
+            · <b>docx</b>：Apache POI 遍历 <code class="inline">XWPFDocument</code> 的段落和表格（表格行内单元格用 <code class="inline">" | "</code> 拼接，每行一段）；<br>
+            · <b>md / txt</b>：<code class="inline">Files.readString(path, UTF_8)</code>；<br>
+            · 解析后做 <code class="inline">TextChunker.normalize</code>（统一换行、去行尾空格、压缩 3 个以上连续空行）并回写 <code class="inline">content</code> 与字数，后续重建索引不用再解析文件。</p></div></div>
+          <div class="step"><div class="n">2</div><div class="step-body"><b class="t">CHUNKING · 切片</b><p>策略优先级：文档自己的 <code class="inline">strategy</code> → 知识库的 <code class="inline">chunk_strategy</code>；size / overlap 同理（文档覆盖知识库），再经过 <code class="inline">clampSize / clampOverlap</code> 钳制。调用 <code class="inline">TextChunker.chunk(text, strategy, size, overlap)</code>，切片为空则抛异常进入 FAILED。</p></div></div>
+          <div class="step"><div class="n">3</div><div class="step-body"><b class="t">EMBEDDING · 向量化</b><p>使用知识库的 <code class="inline">embedding_model</code>（每次入库都按知识库当前模型重新算），校验模型存在后调用 <code class="inline">embeddingService.embed(model, pieces)</code> 得到每片的 <code class="inline">float[]</code>。</p></div></div>
+          <div class="step"><div class="n">4</div><div class="step-body"><b class="t">落库 · 先删旧切片再批量插入</b><p><code class="inline">chunkMapper.deleteByDocId(docId)</code>（支持重建索引不重复）；每条切片写入 <code class="inline">t_kb_chunk</code>：<code class="inline">kb_id / doc_id / tenant_id / chunk_index / content / char_count / embedding(JSON 数组) / embedding_model / dim / metadata(JSON: docName、fileType、strategy)</code>；每 20 条一批 <code class="inline">batchInsert</code>。</p></div></div>
+          <div class="step"><div class="n">5</div><div class="step-body"><b class="t">完成 / 失败</b><p>成功：<code class="inline">updateResult(docId, "DONE", null, chunks.size())</code> + <code class="inline">kbMapper.updateStats(kbId)</code> 刷新知识库文档数/切片数。失败：<code class="inline">catch</code> 中状态置为 <code class="inline">FAILED</code> 并把异常信息截断到 480 字存 <code class="inline">error_msg</code>，同时刷新知识库统计。</p></div></div>
+        </div>
+
+        <h3>5.4 四种切片策略（TextChunker）</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>策略 code</th><th>名称</th><th>算法逻辑</th><th>适用场景</th></tr></thead>
+            <tbody>
+              <tr><td><code class="inline">fixed</code></td><td>固定长度分段</td><td>按字符滑动窗口：每次取 <code class="inline">[start, start+size)</code>，下一段起点 = <code class="inline">end - overlap</code>，保证相邻段有重叠</td><td>结构不规则的纯文本兜底</td></tr>
+              <tr><td><code class="inline">sentence</code></td><td>按句分段</td><td>按 <code class="inline">。！？!?；;\n</code> 切句 → 累积句子直到接近 size → 超长单句硬切 → 从已输出片段尾部按句回退不超过 overlap 作为句级重叠</td><td>政策/说明类文档，保留完整句子</td></tr>
+              <tr><td><code class="inline">recursive</code></td><td>递归分隔符（默认）</td><td>按优先级 <code class="inline">\n\n → \n → 。 → ！ → ？ → ； → ; → ， → , → 空格 → 空串</code> 递归切分，直到每段 ≤ size；再 <code class="inline">mergePieces</code> 把小片段合并到接近 size，并保留尾部 overlap 字符</td><td>Markdown/长文档通用默认策略</td></tr>
+              <tr><td><code class="inline">qa</code></td><td>QA 问答对</td><td>按空行 <code class="inline">\n\s*\n</code> 分块，每个问答块为一片，不再二次切分</td><td>反馈沉淀的 QA 文档、FAQ</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>另外 <code class="inline">POST /api/knowledge/chunk-preview</code>（<code class="inline">KnowledgeService.preview</code>）不落库，直接拿一段文本或已有文档的 <code class="inline">content</code> 跑一次 <code class="inline">TextChunker.chunk</code>，返回策略、size、overlap、切片数、总字数、平均/最大/最小字数以及每片内容（切片 id、内容、字数），前端「切片预览」弹窗就是调它。</p>
+
+        <h3>5.5 分词器 TextTokenizer：BM25 与本地向量共用</h3>
+        <div class="code"><div class="code-bar"><span class="fname">ka-knowledge/.../chunk/TextTokenizer.java（核心规则）</span><button class="copy">复制</button></div><pre><code data-lang="java">// 中文连续串：切成二元组（bigram），只有一个字时保留单字
+// 英文/数字连续串：整体转为小写作为一个 token
+// 标点等其它字符：作为分隔符
+// 例： "AI Agent开发实战课" → [ai, agent, 开发, 发实, 实战, 战课]
+private static void flushCjk(StringBuilder sb, List&lt;String&gt; tokens) {
+    if (sb.length() == 0) return;
+    if (sb.length() == 1) tokens.add(sb.toString());
+    else for (int i = 0; i + 1 &lt; sb.length(); i++) tokens.add(sb.substring(i, i + 2));
+    sb.setLength(0);
+}</code></pre></div>
+
+        <h3>5.6 EmbeddingService：本地哈希向量 + 可选 OpenAI 兼容接口</h3>
+        <div class="grid g2">
+          <div class="card vl"><h4>local-hash-512 / local-hash-1024</h4><p>完全离线可用。对文本分词并统计词频 tf，每个 token 做哈希：<code class="inline">idx = floorMod(hashCode, dim)</code>，符号由 <code class="inline">(hashCode &gt;&gt;&gt; 16) &amp; 1</code> 决定 ±1，累加 <code class="inline">sign * (1 + ln(tf))</code>，最后 L2 归一化。本质是「特征哈希 + 词频权重」，虽然语义能力不如神经网络模型，但足以让相同关键词/相似片段的向量余弦高分，且零依赖、可离线评测。</p></div>
+          <div class="card accent"><h4>OpenAI 兼容 Embedding</h4><p>当配置了 <code class="inline">knowact.embedding.openai.name / base-url / api-key</code>（支持环境变量 <code class="inline">EMBEDDING_MODEL / EMBEDDING_BASE_URL / EMBEDDING_API_KEY</code>）时，模型列表会多出一个 <code class="inline">openai-compatible</code> 模型。调用时每 10 条一批 POST 到 <code class="inline">{baseUrl}/embeddings</code>，按返回的 <code class="inline">index</code> 排序还原顺序。可用于评测时对比「本地哈希 vs 真实 Embedding」。</p></div>
+        </div>
+
+        <h3>5.7 混合检索引擎 RetrievalEngine（向量 + 关键词）</h3>
+        <p><code class="inline">KnowledgeRetrievalService.retrieve()</code> 是运行时检索入口（被 ka-ai 的 Feign 调用）：先取当前租户的全部知识库，过滤出 <code class="inline">kbIds</code> 属于当前租户的知识库；再按 <code class="inline">tenant_id + kbIds</code> 查全部 <code class="inline">t_kb_chunk</code>；把每片存的 <code class="inline">embedding</code> JSON 解析回 <code class="inline">float[]</code>；按切片使用的模型缓存查询向量（同一模型只 embed 一次 query）；组装 <code class="inline">IndexChunk</code> 交给 <code class="inline">RetrievalEngine.search(...)</code>；最后按 <code class="inline">minScore</code> 过滤。若某片的 embedding 模型当前不可用或维度不匹配，该片向量置空（仍可参与关键词检索）。</p>
+        <div class="code"><div class="code-bar"><span class="fname">ka-knowledge/.../retrieval/RetrievalEngine.java（BM25 + 向量 + 融合）</span><button class="copy">复制</button></div><pre><code data-lang="java">// 常量：BM25 的 k1=1.5, b=0.75
+// 1) 关键词分（BM25）
+for (int i = 0; i &lt; n; i++) {
+    for (Map.Entry&lt;String, Integer&gt; qe : qtf.entrySet()) {
+        Integer f = tfs.get(i).get(qe.getKey());
+        if (f == null || f == 0) continue;
+        int dfq = df.getOrDefault(qe.getKey(), 0);
+        double idf = Math.log(1 + (n - dfq + 0.5) / (dfq + 0.5));
+        double denom = f + K1 * (1 - B + B * docLens[i] / avgdl);
+        score += qe.getValue() * idf * (f * (K1 + 1)) / denom;
+    }
+    kwScores[i] = score;
+    maxKw = Math.max(maxKw, score);
+}
+
+// 2) 向量分（余弦相似度，负值截为 0）
+vecScores[i] = Math.max(0, cosine(queryVectors.get(model), c.getVector()));
+
+// 3) 融合：关键词分先除以 maxKw 归一到 [0,1]
+double v = vecScores[i];
+double k = maxKw &gt; 0 ? kwScores[i] / maxKw : 0;
+double score;
+if ("vector".equals(mode))       score = v;
+else if ("keyword".equals(mode)) score = k;
+else                             score = vectorWeight * v + (1 - vectorWeight) * k; // hybrid
+// 过滤 0 分 → 按 score 降序 → 截取 topK
+// 每条结果同时返回 score / vectorScore / keywordScore，供引用和评测明细使用</code></pre></div>
+        <div class="note tip"><b>怎么读这三个数字？</b> <code class="inline">vectorScore</code> 是向量余弦，<code class="inline">keywordScore</code> 是归一化后的 BM25 关键词分，<code class="inline">score</code> 是两者按 <code class="inline">vectorWeight</code>（默认 0.6）加权的结果。评测页面每题展开能看到每条的三个分数，方便判断是「语义召回」还是「关键词召回」。</div>
+
+        <h3>5.8 首次启动自动导入示例文档（DemoDataInitializer）</h3>
+        <p>实现 <code class="inline">ApplicationRunner</code>，在 <code class="inline">knowact.demo.enabled=true</code>（默认）时启动后执行：扫描 <code class="inline">docs/samples</code>（会依次尝试 <code class="inline">docs/samples</code>、<code class="inline">../docs/samples</code> 等相对路径）：</p>
+        <ul>
+          <li><b>知识库 1</b>（租户 1，产品与课程知识库）：导入除「云帆学员服务说明.md」以外的示例文件；</li>
+          <li><b>知识库 2</b>（租户 2，云帆学员服务知识库）：只导入「云帆学员服务说明.md」——正好演示<b>租户隔离</b>：问题属于哪个知识库取决于选中的知识库和租户；</li>
+          <li>同名文档已存在则跳过（<code class="inline">countByKbAndName &gt; 0</code>），支持 pdf/docx/md/txt；使用 <code class="inline">ingestService.ingestNow()</code> 同步入库。当前种子库共 9 个文档、12 个切片。</li>
+        </ul>
+
+        <h3>5.9 评测专用内存索引（EvalIndexService）</h3>
+        <p>评测要对比「不同分块策略 / 大小 / Embedding 模型」，又不能污染线上已入库的切片，所以 ka-knowledge 提供了一套<b>内存临时索引</b>：</p>
+        <div class="grid g2">
+          <div class="card accent"><h4>build：重建临时索引</h4><p><code class="inline">POST /internal/eval/build-index</code>：用指定 <code class="inline">embeddingModel + strategy + chunkSize + chunkOverlap</code>，重新切片该知识库下所有文档的 <code class="inline">content</code>，调用 EmbeddingService 重新向量化，生成一个 <code class="inline">indexKey</code> 和若干 <code class="inline">IndexChunk</code>。结果放进一个 <b>LRU 缓存</b>（<code class="inline">LinkedHashMap</code> accessOrder=true，最多保留 6 个索引），返回 <code class="inline">indexKey / chunkCount / dim / 配置回显</code>。</p></div>
+          <div class="card vl"><h4>search：用临时索引检索</h4><p><code class="inline">POST /internal/eval/search</code>：按 <code class="inline">indexKey</code> 取缓存（过期/不存在报「评测索引不存在或已过期」），把 query 用该索引的模型 embed 后调用同一个 <code class="inline">RetrievalEngine.search</code>，返回 topK 结果。因此评测与线上检索打分逻辑完全一致，结果可比较。</p></div>
+        </div>
+
+        <h3>5.10 对外 / 内部接口一览</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>归属</th><th>接口</th><th>作用</th></tr></thead>
+            <tbody>
+              <tr><td>对外</td><td><code class="inline">GET/POST/PUT/DELETE /api/knowledge/bases[/{id}]</code></td><td>知识库列表/详情/新建/修改/删除（删除会先删切片、再删文档、再删知识库）</td></tr>
+              <tr><td>对外</td><td><code class="inline">GET /api/knowledge/bases/{kbId}/documents</code></td><td>文档列表（前端轮询状态）</td></tr>
+              <tr><td>对外</td><td><code class="inline">POST /api/knowledge/bases/{kbId}/documents</code>（multipart）</td><td>上传 PDF/Word/Markdown/TXT，返回 PENDING 文档</td></tr>
+              <tr><td>对外</td><td><code class="inline">POST /api/knowledge/bases/{kbId}/documents/text</code></td><td>文本/Markdown 直接入库（可带 strategy/size/overlap 覆盖）</td></tr>
+              <tr><td>对外</td><td><code class="inline">POST /api/knowledge/documents/{id}/reindex</code></td><td>重建索引：处理中的文档不允许；重置 PENDING 重新跑流水线</td></tr>
+              <tr><td>对外</td><td><code class="inline">GET /api/knowledge/documents/{id}/chunks</code></td><td>查看文档切片结果（切片预览）</td></tr>
+              <tr><td>对外</td><td><code class="inline">POST /api/knowledge/chunk-preview</code></td><td>不落库的切片实验（输入文本或 docId + 策略参数）</td></tr>
+              <tr><td>对外</td><td><code class="inline">GET /api/knowledge/embedding-models</code></td><td>可用 Embedding 模型列表</td></tr>
+              <tr><td>内部</td><td><code class="inline">POST /internal/retrieve</code></td><td>给 ka-ai 的混合检索（tenantId + kbIds + query + topK + mode + vectorWeight + minScore）</td></tr>
+              <tr><td>内部</td><td><code class="inline">POST /internal/eval/build-index</code>、<code class="inline">POST /internal/eval/search</code></td><td>给 ka-eval 的评测索引构建 / 检索</td></tr>
+              <tr><td>内部</td><td><code class="inline">GET /internal/embedding-models</code>、<code class="inline">POST /internal/kb/qa-doc</code></td><td>模型列表、反馈审核通过后写 QA 文档入库（同步）</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== 6. ka-ai ==================== -->
+      <section class="sec" id="ai">
+        <div class="sec-head">
+          <div class="sec-no">6</div>
+          <div>
+            <h2>RAG 问答 ka-ai：SSE、引用溯源、工具调用、会话记忆、人工兜底</h2>
+            <p>全项目最核心、类最多的模块。核心类：<span class="path">ka-ai/src/main/java/com/knowact/ai/service/ChatService.java</span>，辅助类：<code class="inline">SessionMemoryService</code>、<code class="inline">ConfidenceEvaluator</code>、<code class="inline">ToolRegistry</code>、<code class="inline">ToolSupport</code>、四个 <code class="inline">*Tools</code>。</p>
+          </div>
+        </div>
+
+        <h3>6.1 SSE 事件协议（前后端约定）</h3>
+        <p>接口 <code class="inline">POST /api/ai/chat/stream</code>（produces <code class="inline">text/event-stream</code>），响应是 <code class="inline">SseEmitter</code>，服务端用命名事件依次推送：</p>
+        <div class="events">
+          <div class="event c1"><b>meta</b><small>最先推送。含 sessionId、userMessageId、title，前端记住会话 ID</small></div>
+          <div class="event c2"><b>citations</b><small>检索完成后推送。数组：index、chunkId、docId、docName、kbId、content、score、vectorScore、keywordScore、used</small></div>
+          <div class="event c3"><b>delta</b><small>模型每吐一个 token 推一次：<code class="inline">{ t: "文本" }</code>，前端实时追加</small></div>
+          <div class="event c4"><b>done</b><small>结束事件。messageId、confidence、needHuman、ticketId/No/Status、toolCalls、latencyMs、title、citations</small></div>
+          <div class="event c5"><b>error</b><small>异常/校验失败。<code class="inline">{ message: "..." }</code>，推完关闭流</small></div>
+        </div>
+        <div class="code"><div class="code-bar"><span class="fname">ChatService 发送事件（带客户端断开保护）</span><button class="copy">复制</button></div><pre><code data-lang="java">private void sendEvent(SseEmitter emitter, String name, Object data, AtomicBoolean closed) {
+    if (closed.get()) return;
+    try {
+        emitter.send(SseEmitter.event().name(name).data(data, MediaType.APPLICATION_JSON));
+    } catch (Exception e) {
+        closed.set(true);   // 客户端断开了，后续不再发送
+        log.debug("SSE 发送失败（客户端可能已断开）：{}", e.getMessage());
+    }
+}</code></pre></div>
+
+        <h3>6.2 ChatService.streamChat() 详细执行逻辑</h3>
+        <div class="grid g2">
+          <div class="card accent">
+            <h4>线程模型</h4>
+            <ul>
+              <li><code class="inline">SseEmitter(180_000L)</code> 超时 3 分钟；注册 <code class="inline">onCompletion / onTimeout / onError</code> 维护 <code class="inline">AtomicBoolean closed</code></li>
+              <li>Tomcat 请求线程只负责创建 emitter，业务逻辑全部交给 <code class="inline">chatExecutor</code>（<span class="path">ChatAsyncConfig.java</span>：core=4, max=16, queue=50, 线程前缀 <code class="inline">ai-chat-</code>）</li>
+              <li>这样每个流式问答占一个工作线程直到结束，不会阻塞 Web 容器线程</li>
+            </ul>
+          </div>
+          <div class="card vl">
+            <h4>前置校验</h4>
+            <ul>
+              <li>问题 trim 后不能为空，长度 ≤ 2000</li>
+              <li>带 <code class="inline">sessionId</code>：必须属于当前租户（<code class="inline">findById(sessionId, tenantId)</code>）且 <code class="inline">session.userId == 当前用户</code>，否则推 error 结束（防越权看别人会话）</li>
+              <li>不带 sessionId：新建 <code class="inline">t_ai_session</code>，标题为问题前 36 字（换行替换为空格），channel=WEB</li>
+              <li>用户消息立即写入 <code class="inline">t_ai_message</code>（role=USER），保证失败也留痕</li>
+            </ul>
+          </div>
+        </div>
+
+        <h4>a) 检索 + 引用对象</h4>
+        <div class="code"><div class="code-bar"><span class="fname">ChatService.java（检索与 citations）</span><button class="copy">复制</button></div><pre><code data-lang="java">// 默认参数来自 Nacos 私有配置：topK=5, minScore=0.16, vectorWeight=0.6
+List&lt;RetrievedChunk&gt; retrieved = retrieve(user.getTenantId(), req.getKbIds(), message);
+List&lt;Citation&gt; citations = new ArrayList&lt;&gt;();
+int index = 1;
+for (RetrievedChunk c : retrieved) {
+    citations.add(new Citation(index++, c.getChunkId(), c.getDocId(), c.getDocName(), c.getKbId(),
+            c.getContent(), c.getScore(), c.getVectorScore(), c.getKeywordScore(), false));
+}
+sendEvent(emitter, "citations", citations, closed);   // 先把原文片段推给前端
+
+// retrieve() 内部用 OpenFeign 调 ka-knowledge：POST /internal/retrieve
+// 配置 mode="hybrid"；若调用失败，记录 warn 并返回空列表，本次不带知识库上下文继续回答（降级不崩溃）</code></pre></div>
+
+        <h4>b) 工具白名单与 ToolContext</h4>
+        <div class="code"><div class="code-bar"><span class="fname">ChatService.java（工具装配，节选）</span><button class="copy">复制</button></div><pre><code data-lang="java">boolean useTools = req.getUseTools() == null || req.getUseTools();   // 默认开启
+List&lt;ToolCallback&gt; callbacks = useTools ? toolRegistry.whitelistedCallbacks() : List.of();
+ToolCallState state = new ToolCallState();
+Map&lt;String, Object&gt; toolCtx = new HashMap&lt;&gt;();
+toolCtx.put("tenantId", user.getTenantId());
+toolCtx.put("userId", user.getUserId());
+toolCtx.put("username", user.getUsername());
+toolCtx.put("sessionId", session.getId());
+toolCtx.put("kbIds", req.getKbIds() == null ? List.of() : req.getKbIds());
+toolCtx.put("question", message);
+toolCtx.put("state", state);   // 工具可通过它回写调用明细和创建的工单</code></pre></div>
+        <p><code class="inline">ToolRegistry.whitelistedCallbacks()</code> 每次请求都查库 <code class="inline">t_ai_tool where enabled=1 and whitelisted=1</code>，拿到允许的 toolKey 集合；再用 Spring AI 的 <code class="inline">ToolCallbacks.from(orderTools, courseTools, ticketTools, knowledgeTools)</code> 扫描 4 个 Bean 的 <code class="inline">@Tool</code> 方法，<b>只保留名字在白名单里的回调</b>。因此管理后台在「工具配置」页关掉某个工具的开关，下一次问答立即生效（模型完全看不到该工具）。</p>
+
+        <h4>c) 历史记忆 + 系统提示词 + 流式生成</h4>
+        <div class="code"><div class="code-bar"><span class="fname">ChatService.java（组装 messages 与流式输出，节选）</span><button class="copy">复制</button></div><pre><code data-lang="java">// 1) 历史：最近 N 条（默认 10）来自 Redis；每条超 1500 字截断；只取 USER / ASSISTANT
+List&lt;Message&gt; messages = new ArrayList&lt;&gt;();
+for (AiMessage h : history) {
+    if (h.getContent() == null || h.getContent().isBlank()) continue;
+    String content = h.getContent().length() &gt; 1500 ? h.getContent().substring(0, 1500) + "…" : h.getContent();
+    if ("USER".equals(h.getRole())) messages.add(new UserMessage(content));
+    else if ("ASSISTANT".equals(h.getRole())) messages.add(new AssistantMessage(content));
+}
+messages.add(new UserMessage(message));   // 当前问题
+
+// 2) 组装请求：系统提示词 + 历史 + 当前问题 + 工具
+ChatClient.ChatClientRequestSpec spec = chatClientBuilder.build().prompt()
+        .system(buildSystemPrompt(citations))     // 5 条规则 + 参考资料 [1] 来源：xxx
+        .messages(messages);
+if (!callbacks.isEmpty()) {
+    spec = spec.toolCallbacks(callbacks).toolContext(toolCtx);
+}
+
+// 3) 流式消费：每个 token 推送 delta
+StringBuilder answerBuf = new StringBuilder();
+spec.stream().content()
+    .doOnNext(token -&gt; {
+        if (token == null || token.isEmpty()) return;
+        answerBuf.append(token);
+        sendEvent(emitter, "delta", Map.of("t", token), closed);
+    })
+    .blockLast();
+String answer = answerBuf.toString().trim();
+if (answer.isEmpty()) {              // 模型空回答兜底
+    answer = "抱歉，我暂时无法回答这个问题，已为您准备转人工服务。";
+    sendEvent(emitter, "delta", Map.of("t", answer), closed);
+}</code></pre></div>
+        <div class="card vl" style="margin:12px 0">
+          <h4>系统提示词（buildSystemPrompt）规定了 5 条规则</h4>
+          <ol>
+            <li>优先依据【参考资料】回答，引用时在句末标注编号如 <code class="inline">[1]</code>、<code class="inline">[2]</code>；</li>
+            <li>参考资料为空且没有工具结果时，直接说「抱歉，我暂时无法从知识库中找到确切答案」，不要编造；</li>
+            <li>可用工具：<code class="inline">query_order</code> 查订单、<code class="inline">query_course_stock</code> 查课程库存、<code class="inline">create_ticket</code> 建工单、<code class="inline">search_knowledge</code> 查知识库；涉及订单/库存等实时数据必须先调工具；</li>
+            <li>用户明确要求转人工、投诉或无法解决时，调用 <code class="inline">create_ticket</code> 并把工单号告诉用户；</li>
+            <li>简体中文、简洁准确。</li>
+          </ol>
+          <p>参考资料格式：每个 citation 输出 <code class="inline">[编号] 来源：文档名</code> + 内容前 800 字；无引用时输出「（无）」。</p>
+        </div>
+
+        <h4>d) 引用溯源标记与置信度</h4>
+        <div class="code"><div class="code-bar"><span class="fname">ChatService.java + ConfidenceEvaluator.java</span><button class="copy">复制</button></div><pre><code data-lang="java">// 回答里出现 [1]/[2] 就认为该引用被用到，写回 citation.used
+boolean hasUsedCitation = false;
+for (Citation c : citations) {
+    boolean used = answer.contains("[" + c.getIndex() + "]");
+    c.setUsed(used);
+    hasUsedCitation = hasUsedCitation || used;
+}
+boolean toolSuccess = state.getInvocations().stream().anyMatch(ToolInvocation::isSuccess);
+double confidence = confidenceEvaluator.evaluate(message, answer, citations, toolSuccess, hasUsedCitation);
+boolean needHuman = confidence &lt; confidenceThreshold;   // 默认阈值 0.45
+
+// ConfidenceEvaluator.evaluate() 启发式打分：
+// 1. 工具成功执行（查订单/库存/建单等）           → 0.92
+// 2. 无引用：寒暄问候（你好/谢谢/在吗…）          → 0.90
+//            像拒答（抱歉…无法/没有找到…）        → 0.25
+//            其它无依据泛化回答                    → 0.32
+// 3. 有引用：0.30 + 0.62 * min(1, max(0, 最高检索分))
+//            + (回答真的标了引用 ? 0.06 : 0)
+//            - (回答像拒答 ? 0.25 : 0)，限制在 0.10 ~ 0.96</code></pre></div>
+
+        <h4>e) 人工兜底与持久化</h4>
+        <ul>
+          <li>如果 <code class="inline">needHuman</code> 且本次模型没通过 <code class="inline">create_ticket</code> 建单，则调用 Feign <code class="inline">ticketClient.createTicket()</code> 自动建单：来源 <code class="inline">AI_FALLBACK</code>，主题「AI 低置信转人工：问题前 60 字」，描述包含问题、回答、置信度，关联 <code class="inline">sessionId / messageId</code>。建单失败只记 warn，不影响回答落库。</li>
+          <li>若工具已经建过单，<code class="inline">state.getCreatedTicket()</code> 非空，直接复用，<b>不会重复建单</b>。</li>
+          <li>助手消息写入 <code class="inline">t_ai_message</code>：<code class="inline">citations</code>（JSON）、<code class="inline">tool_calls</code>（JSON）、<code class="inline">confidence</code>、<code class="inline">need_human</code>、<code class="inline">ticket_id</code>、<code class="inline">ticket_no</code>、<code class="inline">latency_ms</code>；随后 <code class="inline">sessionMapper.refreshStats(sessionId)</code> 刷新会话统计，<code class="inline">memoryService.append(sessionId, userMsg, assistantMsg)</code> 更新 Redis 上下文。</li>
+          <li>最后推送 <code class="inline">done</code>（含 sessionId、messageId、confidence、needHuman、ticketId/No/Status、toolCalls、latencyMs、title，若有引用再附 citations）并 <code class="inline">emitter.complete()</code>。</li>
+          <li>整个 <code class="inline">runChat</code> 外层 catch：记录日志；如果用户消息已保存则刷新会话统计；推 <code class="inline">error</code> 事件并关闭流。</li>
+        </ul>
+
+        <h3>6.3 四个白名单工具（Spring AI Function Calling）</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>toolKey</th><th>中文名</th><th>注解方法</th><th>内部调用</th><th>返回给模型的内容</th></tr></thead>
+            <tbody>
+              <tr><td><code class="inline">query_order</code></td><td>查订单</td><td><span class="path">OrderTools.queryOrder(orderNo, ToolContext)</span></td><td>Feign → ka-biz <code class="inline">GET /internal/biz/order?tenantId&amp;orderNo</code></td><td>订单号/商品/金额/状态/物流的 JSON；查不到返回提示文案</td></tr>
+              <tr><td><code class="inline">query_course_stock</code></td><td>查库存/课程</td><td><span class="path">CourseTools.queryCourseStock(keyword, ToolContext)</span></td><td>Feign → ka-biz <code class="inline">GET /internal/biz/courses?tenantId&amp;keyword</code></td><td>课程名/讲师/价格/剩余名额/是否有名额/描述 JSON 数组</td></tr>
+              <tr><td><code class="inline">create_ticket</code></td><td>建工单</td><td><span class="path">TicketTools.createTicket(subject, description, priority, ToolContext)</span></td><td>Feign → ka-ticket <code class="inline">POST /internal/ticket/create</code>（source=AGENT_TOOL）</td><td>工单号/状态/主题/优先级 JSON；并写入 <code class="inline">state.createdTicket</code></td></tr>
+              <tr><td><code class="inline">search_knowledge</code></td><td>查知识库</td><td><span class="path">KnowledgeTools.searchKnowledge(query, ToolContext)</span></td><td>Feign → ka-knowledge <code class="inline">POST /internal/retrieve</code>（topK=3, minScore=0.12, hybrid）</td><td>最相关片段（docName、score、content 前 400 字）</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="grid g2">
+          <div class="card accent">
+            <h4>参数与租户安全</h4>
+            <ul>
+              <li>每个工具方法签名都带 <code class="inline">ToolContext ctx</code>（Spring AI 不会把它暴露给模型）；</li>
+              <li><code class="inline">tenantId / userId / username / sessionId / kbIds</code> 全部从 <code class="inline">ToolContext</code> 取（源头是 JWT），<b>绝不从模型生成的参数里取租户</b>，防止模型越权查到别的租户订单；</li>
+              <li>模型只能决定业务参数：orderNo、keyword、subject/description/priority、query。</li>
+            </ul>
+          </div>
+          <div class="card vl">
+            <h4>统一包装 ToolSupport.invoke()</h4>
+            <p>所有工具实际逻辑都包在 <code class="inline">toolSupport.invoke(toolKey, ctx, args, Supplier)</code> 里：</p>
+            <ul>
+              <li>记录开始时间，执行 <code class="inline">action.get()</code>，异常时 success=false、返回「工具执行失败：...」；</li>
+              <li>耗时 <code class="inline">durationMs</code>；</li>
+              <li>写 <code class="inline">t_ai_tool_log</code>：tenantId、sessionId、toolKey、arguments（≤950 字）、result（≤4000 字）、success、duration_ms（写日志失败不影响主流程）；</li>
+              <li>往 <code class="inline">state.invocations</code>（线程安全 <code class="inline">CopyOnWriteArrayList</code>）追加 <code class="inline">ToolInvocation(toolKey, args≤500, result≤800, success, durationMs)</code>，最终随 <code class="inline">done</code> 事件返回前端并在助手消息里落库。</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>6.4 会话记忆：双表持久化 + Redis 最近上下文</h3>
+        <div class="grid g2">
+          <div class="card tl">
+            <h4>MySQL 双表</h4>
+            <ul>
+              <li><code class="inline">t_ai_session</code>：会话主表（tenant_id、user_id、username、title、channel、message_count、last_message_at 等，由 <code class="inline">refreshStats</code> 刷新）</li>
+              <li><code class="inline">t_ai_message</code>：消息表（role、content、citations、tool_calls、confidence、need_human、ticket_id/no、latency_ms）</li>
+              <li>删除会话时级联清理消息并调用 <code class="inline">memoryService.evict(sessionId)</code> 清 Redis</li>
+            </ul>
+          </div>
+          <div class="card am">
+            <h4>Redis 最近 N 条缓存</h4>
+            <ul>
+              <li>key：<code class="inline">ai:session:{sessionId}:recent</code>（List，元素是 AiMessage 的 JSON）</li>
+              <li><code class="inline">loadRecent</code>：先读 Redis；有就直接返回。没有（或 Redis 异常）则回源数据库查最近 N 条（默认 10），反转成时间正序后回填 Redis 并设置 TTL 24 小时</li>
+              <li><code class="inline">append</code>：每轮问答结束后 <code class="inline">rightPush</code> 用户消息和助手消息，<code class="inline">trim(-N, -1)</code> 只保留最近 N 条，<code class="inline">expire</code> 续期 24h</li>
+              <li>所有 Redis 操作都有 try-catch：Redis 挂了只打 warn，自动退化为直接读 MySQL，不影响问答</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>6.5 用户主动「转人工」：POST /api/ai/chat/transfer</h3>
+        <div class="steps">
+          <div class="step"><div class="n">1</div><div class="step-body"><b class="t">校验会话</b><p><code class="inline">ChatService.transferToHuman(sessionId)</code>：会话必须存在（404）且属于当前用户（403）。</p></div></div>
+          <div class="step"><div class="n">2</div><div class="step-body"><b class="t">拼接待处理摘要</b><p>取会话最近 6 条消息（倒序后正序），拼成「用户点击『转人工』。最近对话：用户：… 助手：…」（每条截断 160 字）。</p></div></div>
+          <div class="step"><div class="n">3</div><div class="step-body"><b class="t">调用 ka-ticket 建单</b><p>Feign 创建工单：source=<code class="inline">USER_MANUAL</code>，subject=「用户转人工：会话标题」，priority=MEDIUM，带 sessionId。</p></div></div>
+          <div class="step"><div class="n">4</div><div class="step-body"><b class="t">写入提示消息并返回</b><p>向会话插入一条助手消息「已为您转接人工客服，工单号：TKxxx，客服会尽快与您联系。」（confidence=1.0，needHuman=0，带 ticketId/ticketNo），刷新会话统计、追加 Redis 记忆；返回 ticketId、ticketNo、status、messageId、message，前端立即显示提示气泡并弹出工单号。</p></div></div>
+        </div>
+
+        <h3>6.6 会话与工具管理接口（AiSessionController / ChatController）</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>接口</th><th>作用</th></tr></thead>
+            <tbody>
+              <tr><td><code class="inline">POST /api/ai/chat/stream</code></td><td>SSE 流式问答（sessionId 可空表示新会话；kbIds；useTools 默认 true）</td></tr>
+              <tr><td><code class="inline">POST /api/ai/chat/transfer</code></td><td>用户主动转人工，创建 USER_MANUAL 工单</td></tr>
+              <tr><td><code class="inline">GET /api/ai/sessions</code>、<code class="inline">GET /api/ai/sessions/{id}</code>、<code class="inline">GET /api/ai/sessions/{id}/messages</code></td><td>会话分页列表（keyword 模糊搜索标题/用户名）、会话详情（含消息列表）、消息列表</td></tr>
+              <tr><td><code class="inline">DELETE /api/ai/sessions/{id}</code></td><td>删除会话（策略：管理员可删本租户；普通用户仅自己；同时删消息并清 Redis）</td></tr>
+              <tr><td><code class="inline">GET /api/ai/stats</code></td><td>会话监控统计：会话数、消息数、平均置信度、低置信消息数、转人工数等</td></tr>
+              <tr><td><code class="inline">GET /api/ai/tools</code>、<code class="inline">PUT /api/ai/tools/{id}</code></td><td>工具列表与开关（enabled / whitelisted），下一次问答立即生效</td></tr>
+              <tr><td><code class="inline">GET /api/ai/tools/logs</code></td><td>工具调用日志分页（toolKey、参数、结果、成功、耗时）</td></tr>
+              <tr><td><code class="inline">GET /internal/ai/message-context?tenantId&amp;messageId</code></td><td>内部接口：根据消息 ID 返回所属问题与回答，供 ka-eval 反馈提交时补全上下文</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note warn"><b>AI 配置项（Nacos 公共配置之外的私有配置，在 ka-ai 的 application.yml）：</b> <code class="inline">spring.ai.openai.base-url=https://api.deepseek.com</code>（Spring AI 自动拼 /v1/chat/completions）、<code class="inline">api-key=${DEEPSEEK_API_KEY:}</code>、<code class="inline">model=${LLM_MODEL:deepseek-chat}</code>、<code class="inline">temperature=0.3</code>；RAG 参数 <code class="inline">knowact.rag.top-k=5 / min-score=0.16 / vector-weight=0.6 / confidence-threshold=0.45 / recent-messages=10 / recent-ttl-hours=24</code>。</div>
+      </section>
+
+      <!-- ==================== 7. ka-ticket ==================== -->
+      <section class="sec" id="ticket">
+        <div class="sec-head">
+          <div class="sec-no">7</div>
+          <div>
+            <h2>工单 ka-ticket：状态机、操作日志、权限控制</h2>
+            <p>核心类：<span class="path">ka-ticket/src/main/java/com/knowact/ticket/statemachine/TicketStateMachine.java</span> 和 <span class="path">service/TicketService.java</span>。</p>
+          </div>
+        </div>
+
+        <h3>7.1 状态机：5 个状态、4 个流转动作</h3>
+        <div class="stateflow">
+          <span class="st blue">CREATED 待分配</span><span class="ar">→<small>assign 分配</small></span>
+          <span class="st violet">ASSIGNED 已分配</span><span class="ar">→<small>start 开始处理</small></span>
+          <span class="st amber">PROCESSING 处理中</span><span class="ar">→<small>resolve 处理完成</small></span>
+          <span class="st teal">RESOLVED 待回访</span><span class="ar">→<small>followUp 满意</small></span>
+          <span class="st green">CLOSED 已关闭</span>
+        </div>
+        <div class="stateflow" style="margin-top:-6px">
+          <span class="st teal">RESOLVED 待回访</span><span class="ar">→<small>followUp 不满意</small></span><span class="st amber">PROCESSING 处理中（重新处理）</span>
+          <span class="ar" style="margin-left:10px">/</span>
+          <span class="st rose">任何非法动作</span><span class="ar">→</span><span class="st gray">抛 BizException「当前状态不允许执行该操作」</span>
+        </div>
+        <div class="code"><div class="code-bar"><span class="fname">ka-ticket/.../statemachine/TicketStateMachine.java</span><button class="copy">复制</button></div><pre><code data-lang="java">public static TicketStatus next(TicketStatus current, TicketAction action, Boolean satisfied) {
+    switch (action) {
+        case ASSIGN:
+            if (current == TicketStatus.CREATED) return TicketStatus.ASSIGNED;
+            break;
+        case START:
+            if (current == TicketStatus.ASSIGNED) return TicketStatus.PROCESSING;
+            break;
+        case RESOLVE:
+            if (current == TicketStatus.PROCESSING) return TicketStatus.RESOLVED;
+            break;
+        case FOLLOW_UP:
+            if (current == TicketStatus.RESOLVED) {
+                if (satisfied == null) throw new BizException("回访必须填写是否满意");
+                return satisfied ? TicketStatus.CLOSED : TicketStatus.PROCESSING;
+            }
+            break;
+        default: break;
+    }
+    throw new BizException("工单状态[" + current.getLabel() + "]不允许执行[" + action.getLabel() + "]");
+}</code></pre></div>
+
+        <h3>7.2 TicketService 的每个写操作都做三件事</h3>
+        <div class="grid g3">
+          <div class="card accent"><h4>1. 权限校验</h4><p>分配 / 开始 / 解决 / 回访都调用 <code class="inline">requireAgent()</code>：<code class="inline">USER</code> 角色直接 403「仅管理员或客服可操作工单」；<code class="inline">ADMIN</code> 和 <code class="inline">AGENT</code> 可以操作。</p></div>
+          <div class="card vl"><h4>2. 状态机 + 乐观并发</h4><p>先 <code class="inline">TicketStateMachine.next(...)</code> 计算目标状态；再执行带状态条件的 UPDATE（Mapper 中 <code class="inline">where id=? and tenant_id=? and status='...'</code>）；影响行数 != 1 时抛「工单状态已变更，请刷新后重试」——防止两个客服同时点按钮改乱状态。</p></div>
+          <div class="card tl"><h4>3. 写操作日志</h4><p>每次状态变化写入 <code class="inline">t_ticket_log</code>：ticketId、action、from_status、to_status、operatorId、operatorName、remark、创建时间；整个方法 <code class="inline">@Transactional</code>，工单更新和日志要么都成功要么都回滚。</p></div>
+        </div>
+        <div class="code"><div class="code-bar"><span class="fname">TicketService.java（assign 为例）</span><button class="copy">复制</button></div><pre><code data-lang="java">@Transactional
+public Ticket assign(Long id, AssignRequest req) {
+    AuthUser op = requireAgent();                       // 仅 ADMIN / AGENT
+    if (req.getAssigneeId() == null) throw new BizException("请选择处理人");
+    Ticket ticket = requireTicket(id, op.getTenantId()); // 租户隔离
+    TicketStatus next = TicketStateMachine.next(
+            TicketStatus.valueOf(ticket.getStatus()), TicketAction.ASSIGN, null);
+    String assigneeName = ...;
+    int rows = ticketMapper.assign(id, op.getTenantId(), req.getAssigneeId(), assigneeName);
+    assertUpdated(rows, ticket);                        // rows != 1 → 状态已被并发修改
+    addLog(id, TicketAction.ASSIGN, ticket.getStatus(), next.name(),
+            op.getUserId(), op.getUsername(), "分配给 " + assigneeName);
+    return ticketMapper.findById(id, op.getTenantId());
+}</code></pre></div>
+
+        <h3>7.3 创建工单的两条路径 + 工单号生成</h3>
+        <div class="grid g2">
+          <div class="card accent">
+            <h4>内部创建（供 AI 使用）</h4>
+            <p><code class="inline">POST /internal/ticket/create</code>（<code class="inline">TicketService.createInternal</code>）显式接收 tenantId、userId、username、sessionId、messageId、source、subject、description、priority。ka-ai 的工具调用（source=AGENT_TOOL）和低置信自动兜底（source=AI_FALLBACK）都走它，日志操作人记为 0 / 系统。</p>
+          </div>
+          <div class="card vl">
+            <h4>用户手动创建</h4>
+            <p><code class="inline">POST /api/ticket/create</code>（<code class="inline">createManual</code>）从 <code class="inline">UserContext</code> 取当前租户和用户，source 固定 <code class="inline">USER_MANUAL</code>，操作人记为用户自己。</p>
+          </div>
+        </div>
+        <ul>
+          <li><b>工单号</b>：<code class="inline">"TK" + yyyyMMddHHmmss + 3 位随机数</code>，例如 <code class="inline">TK20261226190345123</code>；</li>
+          <li><b>优先级</b>：只接受 <code class="inline">LOW / MEDIUM / HIGH</code>，非法或为空统一按 <code class="inline">MEDIUM</code>；</li>
+          <li><b>初始状态</b>：<code class="inline">CREATED</code>，同时写一条 action=CREATE 的日志（remark 记录来源 source）；</li>
+          <li><b>列表与详情权限</b>：<code class="inline">USER</code> 角色在列表只看到自己的工单（<code class="inline">filterUserId</code>），查看别人工单详情返回 403；管理员/客服可看本租户全部；</li>
+          <li><b>统计</b>：<code class="inline">GET /api/ticket/stats</code> 先给 5 个状态各填 0，再按 SQL group by 结果覆盖，返回 <code class="inline">{ CREATED, ASSIGNED, PROCESSING, RESOLVED, CLOSED, total }</code>。</li>
+        </ul>
+
+        <h3>7.4 接口一览</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>接口</th><th>角色</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td><code class="inline">POST /internal/ticket/create</code></td><td>内部服务</td><td>供 ka-ai 建单（source=AGENT_TOOL / AI_FALLBACK）</td></tr>
+              <tr><td><code class="inline">POST /api/ticket/create</code></td><td>任意登录用户</td><td>手动创建工单</td></tr>
+              <tr><td><code class="inline">GET /api/ticket/list?status&amp;keyword&amp;page&amp;size</code></td><td>任意登录用户</td><td>分页列表；USER 只看自己的</td></tr>
+              <tr><td><code class="inline">GET /api/ticket/stats</code></td><td>任意登录用户</td><td>各状态数量 + 总数</td></tr>
+              <tr><td><code class="inline">GET /api/ticket/{id}</code></td><td>任意登录用户</td><td>详情 + 全部操作日志（TicketDetail）</td></tr>
+              <tr><td><code class="inline">POST /api/ticket/{id}/assign</code></td><td>ADMIN / AGENT</td><td>分配处理人（assigneeId 必填）</td></tr>
+              <tr><td><code class="inline">POST /api/ticket/{id}/start</code></td><td>ADMIN / AGENT</td><td>开始处理</td></tr>
+              <tr><td><code class="inline">POST /api/ticket/{id}/resolve</code></td><td>ADMIN / AGENT</td><td>填写处理结果（resolution 必填），进入待回访</td></tr>
+              <tr><td><code class="inline">POST /api/ticket/{id}/follow-up</code></td><td>ADMIN / AGENT</td><td>回访：<code class="inline">satisfied=true</code> 关闭，<code class="inline">false</code> 重回处理中，remark 记入日志</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== 8. ka-biz ==================== -->
+      <section class="sec" id="biz">
+        <div class="sec-head">
+          <div class="sec-no">8</div>
+          <div>
+            <h2>业务数据 ka-biz：给 Agent 提供“可查询的现实”</h2>
+            <p>没有真实业务系统，就用两张表模拟订单和课程库存，证明 Function Calling 不是返回写死的假数据，而是真的跨服务查询数据库。</p>
+          </div>
+        </div>
+        <div class="grid g2">
+          <div class="card gr">
+            <h4>数据表</h4>
+            <ul>
+              <li><code class="inline">t_biz_order</code>：订单号（ORD 开头，如 ORD20260001）、商品名、金额、状态、物流、所属租户和用户</li>
+              <li><code class="inline">t_biz_course</code>：课程名（Java / Python / AI Agent 开发实战等）、讲师、价格、剩余名额 stock、描述、所属租户</li>
+            </ul>
+          </div>
+          <div class="card accent">
+            <h4>BizController：对外 + 内部各一组接口</h4>
+            <ul>
+              <li>内部：<code class="inline">GET /internal/biz/order?tenantId&amp;orderNo</code>、<code class="inline">/internal/biz/orders?tenantId&amp;userId</code>、<code class="inline">/internal/biz/courses?tenantId&amp;keyword</code> —— 供 ka-ai 的 OrderTools / CourseTools 通过 OpenFeign 调用</li>
+              <li>对外：<code class="inline">GET /api/biz/orders</code>、<code class="inline">GET /api/biz/courses</code> —— 当前登录租户可直接查看（走网关需登录）</li>
+            </ul>
+          </div>
+        </div>
+        <div class="note tip"><b>调用链总结：</b> 用户问「帮我查订单 ORD20260001 的物流」→ 模型决定调用 <code class="inline">query_order</code> → <code class="inline">OrderTools</code> 从 ToolContext 取当前 tenantId → OpenFeign 调 ka-biz <code class="inline">/internal/biz/order</code> → 返回订单 JSON 给模型 → 模型组织自然语言回答；同时 <code class="inline">ToolSupport</code> 把参数、结果、耗时写入 <code class="inline">t_ai_tool_log</code>，并在前端回答下方展示工具调用卡片。</div>
+      </section>
+
+      <!-- ==================== 9. ka-eval ==================== -->
+      <section class="sec" id="eval">
+        <div class="sec-head">
+          <div class="sec-no">9</div>
+          <div>
+            <h2>检索评测 &amp; 反馈闭环 ka-eval：用数字对比策略，用反馈补充知识</h2>
+            <p>核心类：<span class="path">ka-eval/src/main/java/com/knowact/eval/service/EvalService.java</span>（评测 + 看板）、<span class="path">FeedbackService.java</span>（反馈闭环）。</p>
+          </div>
+        </div>
+
+        <h3>9.1 评测数据模型与种子数据</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>表</th><th>字段要点</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td><code class="inline">t_eval_dataset</code></td><td>tenant_id、kb_id、name、description</td><td>评测集绑定一个知识库（也可运行时临时指定 kbId）</td></tr>
+              <tr><td><code class="inline">t_eval_qa</code></td><td>dataset_id、question、expected_answer、expected_doc_names(JSON 数组)、expected_keywords(JSON 数组)</td><td>一条测试题；判相关的依据是期望文档名或期望关键词。<b>种子数据：数据集「产品与课程知识库 QA 评测集」（关联知识库 1），共 30 条 QA</b></td></tr>
+              <tr><td><code class="inline">t_eval_run</code></td><td>dataset_id、kb_id、name、embedding_model、chunk_strategy、chunk_size、chunk_overlap、top_k、mode、vector_weight、status、chunk_count、qa_count、recall_at_k、hit_rate、mrr、keyword_hit_rate、avg_latency_ms、detail(JSON)</td><td>一次完整评测的配置、汇总指标与逐题明细</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>9.2 一次评测的完整逻辑（EvalService.runEval，同步执行）</h3>
+        <div class="steps">
+          <div class="step"><div class="n">1</div><div class="step-body"><b class="t">校验 + 确定参数</b><p>数据集存在且至少有 1 条 QA；kbId 默认用数据集关联的知识库；其余参数缺省值：<code class="inline">embeddingModel=local-hash-512</code>、<code class="inline">chunkStrategy=recursive</code>、<code class="inline">chunkSize=500</code>、<code class="inline">chunkOverlap=80</code>、<code class="inline">topK=5</code>、<code class="inline">mode=hybrid</code>、<code class="inline">vectorWeight=0.6</code>；没传名称则自动拼 <code class="inline">模型 · 策略(大小/重叠) · 模式</code>。</p></div></div>
+          <div class="step"><div class="n">2</div><div class="step-body"><b class="t">先落一条 RUNNING 记录</b><p>写入 <code class="inline">t_eval_run</code>（status=RUNNING），这样即使后面失败也能在列表看到记录并定位错误。</p></div></div>
+          <div class="step"><div class="n">3</div><div class="step-body"><b class="t">Feign 通知 ka-knowledge 建临时索引</b><p><code class="inline">knowledgeClient.buildIndex(BuildIndexReq)</code> → <code class="inline">POST /internal/eval/build-index</code>。ka-knowledge 用传入的策略/分块参数/模型，从文档 <code class="inline">content</code> 重新切片、向量化，返回 <code class="inline">indexKey / chunkCount / dim</code>。此过程不影响线上 <code class="inline">t_kb_chunk</code>。</p></div></div>
+          <div class="step"><div class="n">4</div><div class="step-body"><b class="t">逐题检索 + 计时</b><p>对每条 QA 调 <code class="inline">POST /internal/eval/search</code>：<code class="inline">{ indexKey, query=question, topK, mode, vectorWeight }</code>，用 <code class="inline">System.nanoTime()</code> 记录单题耗时（毫秒）。</p></div></div>
+          <div class="step"><div class="n">5</div><div class="step-body"><b class="t">判定每条结果是否相关</b><p><code class="inline">isRelevant(hit, expectedDocs, expectedKeywords)</code>：<br>
+            · 如果 QA 配了 <code class="inline">expectedDocNames</code>：命中文档名与期望文档名（忽略大小写、trim）相同即相关；<br>
+            · 否则如果配了 <code class="inline">expectedKeywords</code>：切片 content 包含任一期望关键词（忽略大小写）即相关；<br>
+            · 两者都没配：视为不相关。</p></div></div>
+          <div class="step"><div class="n">6</div><div class="step-body"><b class="t">单题统计量</b><p>在 topK 结果中：<code class="inline">recallHit</code>=是否至少有一条相关；<code class="inline">firstRank</code>=第一条相关结果的排名（没命中=0）；<code class="inline">hitAt1</code>=firstRank==1；<code class="inline">keywordHit</code>=若配了期望关键词，则拼接 topK 所有 content 后判断是否包含任一关键词（没配关键词时与 recallHit 相同）；同时保存每条结果的 rank、docName、chunkId、score、vectorScore、keywordScore、relevant、preview(150 字)。</p></div></div>
+          <div class="step"><div class="n">7</div><div class="step-body"><b class="t">汇总指标公式</b><p>设题目数 N：</p>
+            <div class="code" style="margin:8px 0"><div class="code-bar"><span class="fname">指标计算（EvalService.java）</span><button class="copy">复制</button></div><pre><code data-lang="java">Recall@K     = recallHits / N;                     // 前 K 条里是否召回相关片段
+命中率 Hit@1  = top1Hits / N;                       // 第一条结果就相关的比例（字段名 hit_rate）
+MRR           = (Σ 1/firstRank) / N;               // firstRank=0 的题贡献 0
+关键词命中率  = keywordHits / N;                    // topK 拼接文本包含期望关键词
+avgLatencyMs  = latencySum / N;                    // 单题平均检索耗时（含 Feign 网络）
+chunkCount    = 临时索引的切片数</code></pre></div></div></div>
+          <div class="step"><div class="n">8</div><div class="step-body"><b class="t">写回 DONE / FAILED</b><p>把汇总指标、<code class="inline">detail</code> JSON（indexKey、chunkCount、dim、topK、mode、vectorWeight 以及 questions 逐题明细）写入 run，状态改 DONE；若中途任意异常，把状态改 FAILED 并记录错误信息，同时把异常抛给前端。</p></div></div>
+        </div>
+        <div class="note info"><b>对比实验怎么做？</b> 在「检索评测」页对同一个数据集反复点「运行评测」，每次只改一个变量：<br>
+          · 对比分块策略：<code class="inline">recursive 500/80</code> vs <code class="inline">sentence 500/80</code> vs <code class="inline">fixed 500/80</code>；<br>
+          · 对比分块大小：<code class="inline">300/50</code> vs <code class="inline">500/80</code> vs <code class="inline">800/100</code>；<br>
+          · 对比 Embedding：<code class="inline">local-hash-512</code> vs <code class="inline">local-hash-1024</code>（若配置了 OpenAI 兼容接口还可加真实模型）；<br>
+          · 对比检索模式：<code class="inline">hybrid</code> vs <code class="inline">vector</code> vs <code class="inline">keyword</code>，或调整 <code class="inline">vectorWeight</code>。<br>
+          跑完后在「评测看板」的模型对比 / 策略对比图里直接看平均 Recall@K、Hit@1、MRR。
+        </div>
+
+        <h3>9.3 评测看板数据（EvalService.dashboard + 前端 ECharts）</h3>
+        <div class="grid g2">
+          <div class="card cy">
+            <h4>返回结构（GET /api/eval/dashboard?days=…）</h4>
+            <ul>
+              <li><b>summary</b>：qaCount、datasetCount、runCount、bestRecall、avgRecall、feedbackUp、feedbackDown、pendingQaCount、convertedQaCount；</li>
+              <li><b>runs</b>：最近已完成的 12 次评测（按时间正序），带模型/策略/分块/topK/模式/各项指标/耗时；</li>
+              <li><b>modelCompare</b>：按 <code class="inline">embeddingModel</code> 分组，对 DONE 记录求平均 recallAtK、hitRate、mrr，并给运行次数；</li>
+              <li><b>strategyCompare</b>：按 <code class="inline">chunkStrategy · chunkSize/chunkOverlap</code> 分组做同样的聚合；</li>
+              <li><b>feedbackTrend</b>：最近 N 天每天的赞/踩数量（没有数据的日期补 0）；</li>
+              <li><b>pendingStatus</b>：待补充问答的 PENDING / CONVERTED / REJECTED 数量。</li>
+            </ul>
+          </div>
+          <div class="card tl">
+            <h4>前端怎么画</h4>
+            <ul>
+              <li><b>Dashboard.vue</b>：顶部指标卡 + 最近评测对比柱状图/模型与策略对比图/反馈趋势折线图/待补充状态环形图；</li>
+              <li><b>Eval.vue</b>：运行列表 + 选中多次评测后 <code class="inline">renderCompareChart()</code> 用 ECharts 画 Recall@K / 命中率 / MRR 多指标柱状对比；点击行可看逐题明细（每条结果的分数与是否相关）。</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>9.4 反馈闭环：赞 / 踩 → 待补充问答 → 审核入库</h3>
+        <div class="stateflow">
+          <span class="st blue">用户 👍/👎 提交反馈</span><span class="ar">→</span>
+          <span class="st gray">t_feedback (NEW)</span><span class="ar">→</span>
+          <span class="st violet">沉淀 promote</span><span class="ar">→</span>
+          <span class="st amber">t_pending_qa (PENDING)</span><span class="ar">→</span>
+          <span class="st gray">编辑 / 驳回</span><span class="ar">→</span>
+          <span class="st rose">REJECTED</span>
+        </div>
+        <div class="stateflow" style="margin-top:-6px">
+          <span class="st amber">t_pending_qa (PENDING)</span><span class="ar">→<small>approve 审核通过</small></span>
+          <span class="st green">调 ka-knowledge 同步生成 QA 文档并切片向量化</span><span class="ar">→</span>
+          <span class="st green">CONVERTED (记录 docId)</span>
+        </div>
+        <div class="code"><div class="code-bar"><span class="fname">FeedbackService.java（三个关键方法）</span><button class="copy">复制</button></div><pre><code data-lang="java">// 1) submit：前端把 messageId + type(UP/DOWN) + reason/comment/correctedAnswer 传过来
+//    若没带 question/answer/sessionId，则 Feign 调 ka-ai /internal/ai/message-context 补全
+//    upsert 到 t_feedback（同一用户对同一条消息只保留一条反馈，状态 NEW）
+
+// 2) promoteToPendingQa(feedbackId, kbId)：把反馈沉淀成待补充问答
+PendingQa exists = pendingQaMapper.findByFeedbackId(feedbackId, f.getTenantId());
+if (exists != null) return exists;                        // 幂等，不重复生成
+// 答案优先级：纠错标注 correctedAnswer &gt; 用户评论 comment &gt; 原 AI 回答 answer
+String answer = hasText(f.getCorrectedAnswer()) ? f.getCorrectedAnswer()
+        : (hasText(f.getComment()) ? f.getComment() : f.getAnswer());
+qa.setQuestion(f.getQuestion()); qa.setAnswer(answer);
+qa.setKbId(kbId); qa.setSourceFeedbackId(f.getId()); qa.setStatus("PENDING");
+pendingQaMapper.insert(qa);
+feedbackMapper.updateStatus(f.getId(), f.getTenantId(), "PROMOTED");
+
+// 3) approvePending(id, kbId)：审核通过 → 写入知识库
+QaDocReq docReq = new QaDocReq();
+docReq.setTenantId(qa.getTenantId()); docReq.setKbId(kbId);
+docReq.setQuestion(qa.getQuestion()); docReq.setAnswer(qa.getAnswer());
+var res = knowledgeClient.createQaDoc(docReq);            // 内部接口：建 qa 文档并同步入库
+Long docId = ...;
+pendingQaMapper.markConverted(id, qa.getTenantId(), kbId, docId);  // 状态 CONVERTED + doc_id
+// 已是 CONVERTED 的问答再次审核会报「已写入知识库，请勿重复操作」</code></pre></div>
+        <div class="grid g2">
+          <div class="card accent">
+            <h4>qa 文档长什么样</h4>
+            <p>ka-knowledge 的 <code class="inline">createQaDoc</code> 会新建 <code class="inline">t_kb_document</code>：<code class="inline">fileType="qa"</code>、<code class="inline">strategy="qa"</code>、名称默认取问题前 24 字 + <code class="inline">".md"</code>、内容为：</p>
+            <div class="code" style="margin:8px 0"><div class="code-bar"><span class="fname">QA 文档内容</span><button class="copy">复制</button></div><pre><code data-lang="text">问题：无理由退货的期限是多久？
+答案：自签收之日起 7 天内可无理由退货，商品需保持完好……</code></pre></div>
+            <p>并调用 <code class="inline">ingestService.ingestNow(docId)</code> 同步切片向量化，返回 docId/docName/status/chunkCount，之后问答检索马上能命中这条新知识。</p>
+          </div>
+          <div class="card vl">
+            <h4>反馈/待补充状态流转</h4>
+            <ul>
+              <li><b>t_feedback.status</b>：<code class="inline">NEW</code>（新提交）→ <code class="inline">PROMOTED</code>（已沉淀为待补充问答）或 <code class="inline">IGNORED</code>（忽略，不处理）</li>
+              <li><b>t_pending_qa.status</b>：<code class="inline">PENDING</code>（待审核）→ <code class="inline">CONVERTED</code>（已写入知识库，记录 kb_id 与 doc_id）或 <code class="inline">REJECTED</code>（驳回）</li>
+              <li>待补充问答内容支持在审核前修改（问题、答案、目标知识库 kbId）</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>9.5 ka-eval 接口清单</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>分组</th><th>接口</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>评测集</td><td><code class="inline">GET/POST /api/eval/datasets</code>、<code class="inline">DELETE /api/eval/datasets/{id}</code></td><td>列表（可按 kbId 过滤）、创建（名称 + kbId 必填）、删除（级联删 QA）</td></tr>
+              <tr><td>QA</td><td><code class="inline">GET /api/eval/datasets/{id}/qas</code>、<code class="inline">POST /api/eval/qas</code>、<code class="inline">PUT/DELETE /api/eval/qas/{id}</code></td><td>题目 CRUD；期望文档名/关键词以 JSON 数组存储</td></tr>
+              <tr><td>评测</td><td><code class="inline">GET /api/eval/options</code></td><td>可选的 Embedding 模型（Feign 调 knowledge，失败返回空列表降级）、4 种策略、默认参数</td></tr>
+              <tr><td>评测</td><td><code class="inline">POST /api/eval/runs</code></td><td>同步运行一次评测，返回完整 EvalRun</td></tr>
+              <tr><td>评测</td><td><code class="inline">GET /api/eval/runs?datasetId</code>、<code class="inline">GET /api/eval/runs/{id}</code>、<code class="inline">DELETE /api/eval/runs/{id}</code></td><td>评测记录列表 / 详情（含逐题明细 detail）/ 删除</td></tr>
+              <tr><td>看板</td><td><code class="inline">GET /api/eval/dashboard?days=…</code></td><td>汇总 + 图表数据（见 9.3）</td></tr>
+              <tr><td>反馈</td><td><code class="inline">POST /api/eval/feedback</code>、<code class="inline">GET /api/eval/feedback?type&amp;status&amp;page&amp;size</code></td><td>提交赞/踩反馈；分页列表（可按类型/状态筛选）</td></tr>
+              <tr><td>反馈</td><td><code class="inline">POST /api/eval/feedback/{id}/ignore</code>、<code class="inline">POST /api/eval/feedback/{id}/promote</code></td><td>忽略反馈；沉淀为待补充问答（可指定 kbId）</td></tr>
+              <tr><td>待补充</td><td><code class="inline">GET /api/eval/pending-qas?status&amp;page&amp;size</code>、<code class="inline">PUT /api/eval/pending-qas/{id}</code></td><td>待补充问答列表；编辑问题/答案/目标知识库</td></tr>
+              <tr><td>待补充</td><td><code class="inline">POST /api/eval/pending-qas/{id}/approve</code>、<code class="inline">POST /api/eval/pending-qas/{id}/reject</code></td><td>审核通过（写入知识库）；驳回</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== 10. 前端 ==================== -->
+      <section class="sec" id="frontend">
+        <div class="sec-head">
+          <div class="sec-no">10</div>
+          <div>
+            <h2>前端 knowact-web：8 个页面如何拼起来</h2>
+            <p>Vue 3 <code class="inline">&lt;script setup&gt;</code> + Vue Router + Element Plus + Axios + ECharts。目录：<code class="inline">src/api/http.js</code>、<code class="inline">src/router/index.js</code>、<code class="inline">src/views/*.vue</code>、<code class="inline">App.vue</code>、<code class="inline">main.js</code>。</p>
+          </div>
+        </div>
+
+        <h3>10.1 基础设施：路由守卫 + Axios 拦截 + 流式请求</h3>
+        <div class="grid g3">
+          <div class="card accent">
+            <h4>路由守卫（router/index.js）</h4>
+            <ul>
+              <li>9 条路由：<code class="inline">/login</code>（meta.public=true）+ 8 个业务页；<code class="inline">/</code> 重定向到 <code class="inline">/dashboard</code></li>
+              <li>全局 <code class="inline">beforeEach</code>：非公开页没有 <code class="inline">localStorage.ka_token</code> → 跳 <code class="inline">/login?redirect=...</code>；已登录访问 <code class="inline">/login</code> → 跳 <code class="inline">/dashboard</code></li>
+              <li>所有页面组件懒加载 <code class="inline">() =&gt; import('../views/Xxx.vue')</code></li>
+            </ul>
+          </div>
+          <div class="card vl">
+            <h4>Axios 封装（api/http.js）</h4>
+            <ul>
+              <li><code class="inline">baseURL: '/api'</code>、超时 180s</li>
+              <li>请求拦截：自动加 <code class="inline">Authorization: Bearer &lt;ka_token&gt;</code></li>
+              <li>响应拦截：若 body 有 <code class="inline">code</code>：200 直接返回 <code class="inline">body.data</code>（业务代码不用每次解包）；401 清 token/user 并跳登录；其它 code 用 <code class="inline">ElMessage.error</code> 提示并 reject</li>
+            </ul>
+          </div>
+          <div class="card tl">
+            <h4>Vite 配置（vite.config.js）</h4>
+            <ul>
+              <li>开发端口 5173，<code class="inline">/api</code> 代理到 <code class="inline">http://127.0.0.1:8080</code>（<code class="inline">changeOrigin: true</code>）</li>
+              <li>若 5173 被其他项目占用，Vite 自动递增端口（实际看终端输出，例如 5174）</li>
+              <li>生产构建产物在 <code class="inline">dist/</code>，可用 <code class="inline">npm run preview</code>（4173 同样代理 /api）</li>
+            </ul>
+          </div>
+        </div>
+
+        <h4>SSE 解析：为什么不用 EventSource？</h4>
+        <p>浏览器原生 <code class="inline">EventSource</code> 只支持 GET 且不能自定义 <code class="inline">Authorization</code> 头，而问答需要 POST JSON + token。所以 <code class="inline">http.js</code> 的 <code class="inline">streamChat(payload, handlers)</code> 用 <code class="inline">fetch</code> 读取 <code class="inline">ReadableStream</code> 手工解析 SSE 帧：</p>
+        <div class="code"><div class="code-bar"><span class="fname">knowact-web/src/api/http.js（SSE 解析核心）</span><button class="copy">复制</button></div><pre><code data-lang="js">export async function streamChat(payload, handlers = {}) {
+  const token = localStorage.getItem('ka_token')
+  const resp = await fetch('/api/ai/chat/stream', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload)
+  })
+  if (resp.status === 401) { handleUnauthorized(); throw new Error('登录已失效') }
+  const reader = resp.body.getReader()
+  const decoder = new TextDecoder('utf-8')
+  let buffer = ''
+  const dispatch = (block) => {
+    let event = 'message'; const dataLines = []
+    for (const rawLine of block.split('\n')) {
+      const line = rawLine.replace(/\r$/, '')
+      if (line.startsWith('event:')) event = line.slice(6).trim()
+      else if (line.startsWith('data:')) dataLines.push(line.slice(5))
+    }
+    if (!dataLines.length) return
+    const raw = dataLines.join('\n')
+    let data; try { data = JSON.parse(raw) } catch (e) { data = raw }
+    if (handlers[event]) handlers[event](data)   // 分发 meta / citations / delta / done / error
+  }
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    buffer = buffer.replace(/\r\n/g, '\n')
+    let idx
+    while ((idx = buffer.indexOf('\n\n')) &gt;= 0) {   // SSE 事件之间用空行分隔
+      const block = buffer.slice(0, idx); buffer = buffer.slice(idx + 2)
+      if (block.trim()) dispatch(block)
+    }
+  }
+  if (buffer.trim()) dispatch(buffer)
+}</code></pre></div>
+
+        <h3>10.2 8 个页面各自的代码逻辑</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>页面 / 路由</th><th>对应后端接口</th><th>核心逻辑</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><b>智能问答</b><br><code class="inline">/chat</code> Chat.vue</td>
+                <td><code class="inline">/knowledge/bases</code>、<code class="inline">/ai/sessions*</code>、<code class="inline">/ai/chat/stream</code>、<code class="inline">/ai/chat/transfer</code>、<code class="inline">/eval/feedback</code></td>
+                <td>
+                  · 顶部选择知识库（多选 kbIds）+ 是否开启工具 useTools（默认开）；左侧会话列表可切换/新建会话<br>
+                  · <code class="inline">send()</code>：先把用户消息和一条空助手消息 push 到列表 → 调 <code class="inline">streamChat</code>，handlers 分别处理：meta 记录 sessionId；citations 存引用；<b>delta 累加 content 实现逐字输出</b>；done 写入 messageId/confidence/needHuman/ticket/toolCalls/latency；error 显示错误<br>
+                  · <code class="inline">formatAnswer()</code>：转义 HTML、把 <code class="inline">**粗体**</code> 渲染成 strong、把 <code class="inline">[1]</code> 高亮成引用小标签；引用面板展示文档名、原文片段、score/vectorScore/keywordScore、是否被引用；工具调用卡片展示 toolKey/参数/结果/耗时<br>
+                  · 每个助手回答下方：置信度标签（≥0.6 绿、≥0.45 黄、否则红）、耗时、复制；有工单号时显示工单提示<br>
+                  · 👍 直接提交 UP；👎 弹窗选原因（答案不完整/答非所问/内容有误/知识库未覆盖/其他）并填评论和「正确答案」→ 提交 DOWN + correctedAnswer，供反馈闭环沉淀<br>
+                  · 「转人工」按钮：<code class="inline">POST /ai/chat/transfer</code>，把返回的转接提示消息追加到对话里
+                </td>
+              </tr>
+              <tr>
+                <td><b>知识库管理</b><br><code class="inline">/knowledge</code> Knowledge.vue</td>
+                <td><code class="inline">/knowledge/bases*</code>、文档上传/文本入库/重建索引/删除、<code class="inline">/documents/{id}/chunks</code>、<code class="inline">/chunk-preview</code>、<code class="inline">/embedding-models</code></td>
+                <td>
+                  · 左侧知识库列表（新建/编辑/删除，可配置策略、size、overlap、Embedding 模型）<br>
+                  · 右侧文档列表：上传文件（FormData multipart）、新增文本、删除、重建索引；对 <code class="inline">PENDING/PARSING/CHUNKING/EMBEDDING</code> 状态的文档定时轮询刷新直到 DONE/FAILED<br>
+                  · 文档详情/切片预览弹窗：展示每个切片的序号、字数、内容<br>
+                  · 「切片预览」实验室：输入文本或选已有文档 + 策略/大小/重叠，调 <code class="inline">chunk-preview</code> 后对比切片数量、平均/最大/最小长度与每片内容，不写入数据库
+                </td>
+              </tr>
+              <tr>
+                <td><b>工具配置</b><br><code class="inline">/tools</code> Tools.vue</td>
+                <td><code class="inline">/ai/tools</code>、<code class="inline">/ai/tools/{id}</code>、<code class="inline">/ai/tools/logs</code></td>
+                <td>
+                  · 展示 4 个工具（toolKey、中文名、描述、服务名、参数提示、enabled、whitelisted）<br>
+                  · 开关 enabled / whitelisted → 调用 PUT 更新；下一次问答 <code class="inline">ToolRegistry</code> 查库立即生效<br>
+                  · 下方工具调用日志分页：工具、参数、结果预览、成功/失败、耗时（来自 <code class="inline">t_ai_tool_log</code>）
+                </td>
+              </tr>
+              <tr>
+                <td><b>会话监控</b><br><code class="inline">/sessions</code> Sessions.vue</td>
+                <td><code class="inline">/ai/stats</code>、<code class="inline">/ai/sessions</code>、<code class="inline">/ai/sessions/{id}</code>、<code class="inline">DELETE /ai/sessions/{id}</code></td>
+                <td>
+                  · 顶部统计卡（会话数 / 消息数 / 平均置信度 / 低置信数等，来自 <code class="inline">/ai/stats</code>）<br>
+                  · 会话分页列表（关键词搜索标题），点开查看消息详情：角色、内容、引用、工具调用、置信度、是否转人工、工单号、耗时<br>
+                  · 支持删除会话（同时删消息并清 Redis 缓存）
+                </td>
+              </tr>
+              <tr>
+                <td><b>工单管理</b><br><code class="inline">/tickets</code> Tickets.vue</td>
+                <td><code class="inline">/ticket/stats</code>、<code class="inline">/ticket/list</code>、<code class="inline">/ticket/{id}</code>、assign/start/resolve/follow-up、<code class="inline">/auth/users</code></td>
+                <td>
+                  · 顶部 5 个状态统计卡（待分配/已分配/处理中/待回访/已关闭）<br>
+                  · 列表按状态/关键词筛选分页；<code class="inline">USER</code> 只看到自己的工单，<code class="inline">ADMIN/AGENT</code> 看到本租户全部<br>
+                  · 详情抽屉展示工单内容 + 操作日志时间线（action、from→to、操作人、备注）<br>
+                  · 按当前状态显示可用按钮：待分配→「分配」（拉 <code class="inline">/auth/users</code> 选处理人）；已分配→「开始处理」；处理中→「处理完成」（填 resolution）；待回访→「回访」（满意关闭 / 不满意重新处理 + 备注）；操作后刷新统计、列表和详情
+                </td>
+              </tr>
+              <tr>
+                <td><b>检索评测</b><br><code class="inline">/eval</code> Eval.vue</td>
+                <td><code class="inline">/eval/datasets*</code>、<code class="inline">/eval/qas*</code>、<code class="inline">/eval/options</code>、<code class="inline">/eval/runs*</code></td>
+                <td>
+                  · 评测集下拉 + 新建/删除；QA 表格增删改（问题、期望答案、期望文档名、期望关键词，两个期望字段用列表输入后 split 成数组）<br>
+                  · 运行评测表单：Embedding 模型、分块策略、chunkSize、chunkOverlap、topK、mode（hybrid/vector/keyword）、vectorWeight、可选名称；读取 <code class="inline">/eval/options</code> 给选项与默认值<br>
+                  · 运行后列表刷新；可勾选多条历史评测，<code class="inline">renderCompareChart()</code> 用 ECharts 画 Recall@K / 命中率 / MRR 对比柱状图<br>
+                  · 「查看详情」调 <code class="inline">/eval/runs/{id}</code>，展示汇总指标与逐题明细（问题、期望文档/关键词、是否命中、firstRank、每条结果名次/文档/三个分数/相关标记/预览）
+                </td>
+              </tr>
+              <tr>
+                <td><b>反馈闭环</b><br><code class="inline">/feedback</code> Feedback.vue</td>
+                <td><code class="inline">/eval/feedback*</code>、<code class="inline">/eval/pending-qas*</code>、<code class="inline">/knowledge/bases</code></td>
+                <td>
+                  · Tab1 用户反馈：按类型（UP/DOWN）/状态（NEW/PROMOTED/IGNORED）筛选分页；展示问题、原回答、原因、评论、纠错答案<br>
+                  · 操作：「沉淀为问答」弹窗选目标知识库（默认纠正答案 / 评论 / 原回答）→ <code class="inline">POST /feedback/{id}/promote</code>；「忽略」→ <code class="inline">POST /feedback/{id}/ignore</code><br>
+                  · Tab2 待补充问答：按状态筛选；可编辑问题/答案/知识库；「通过并入库」选目标知识库 → <code class="inline">POST /pending-qas/{id}/approve</code> 后提示 docName/chunkCount；「驳回」→ reject；已转换的不能再审核
+                </td>
+              </tr>
+              <tr>
+                <td><b>评测看板</b><br><code class="inline">/dashboard</code> Dashboard.vue</td>
+                <td><code class="inline">/eval/dashboard</code></td>
+                <td>
+                  · 顶部核心指标卡：QA 总数、评测次数、最佳/平均 Recall@K、赞/踩数、待审核问答数等<br>
+                  · ECharts 图表：最近评测指标对比、各 Embedding 模型平均指标对比、各分块策略平均指标对比、最近 N 天赞/踩趋势、待补充问答状态分布<br>
+                  · 同时是登录后的默认首页
+                </td>
+              </tr>
+              <tr>
+                <td><b>登录页</b><br><code class="inline">/login</code> Login.vue</td>
+                <td><code class="inline">/auth/login</code>、<code class="inline">/auth/register</code></td>
+                <td>登录/注册表单；成功后把 token 与 user 存入 <code class="inline">localStorage</code>（<code class="inline">ka_token</code>、<code class="inline">ka_user</code>），跳转到 redirect 参数或 <code class="inline">/dashboard</code>；演示账号：<code class="inline">admin/123456</code>（管理员）、<code class="inline">agent1/123456</code>（客服）、<code class="inline">user1/123456</code>（普通用户）、<code class="inline">admin2/123456</code>（租户 2 管理员）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>10.3 整体布局（App.vue）</h3>
+        <p>登录页通过 <code class="inline">route.meta.public</code> 判断只渲染 <code class="inline">&lt;router-view /&gt;</code>；其余页面是 Element Plus 的 <code class="inline">el-container</code> 布局：左侧 212px 深色菜单（8 个入口，<code class="inline">el-menu router</code> 跟着路由高亮），顶部 Header 显示页面标题 + 当前租户/昵称 + 角色标签（ADMIN 管理员 / AGENT 客服 / USER 普通用户）+ 退出登录（清 localStorage 跳 /login）。</p>
+      </section>
+
+      <!-- ==================== 11. 数据库 ==================== -->
+      <section class="sec" id="db">
+        <div class="sec-head">
+          <div class="sec-no">11</div>
+          <div>
+            <h2>数据库与多租户：18 张表怎么连、数据怎么隔离</h2>
+            <p>库名 <code class="inline">knowact</code>，全部 MySQL 单库；所有业务表都带 <code class="inline">tenant_id</code>，所有查询都带租户条件。</p>
+          </div>
+        </div>
+
+        <h3>18 张表按服务分组</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>归属服务</th><th>表</th><th>关键字段 / 作用</th></tr></thead>
+            <tbody>
+              <tr><td><span class="svc auth">ka-auth</span></td><td><code class="inline">t_tenant</code>、<code class="inline">t_user</code></td><td>租户（名称、唯一 code）；用户（tenant_id、username、BCrypt password、nickname、role=ADMIN/AGENT/USER、status）</td></tr>
+              <tr><td><span class="svc knowledge">ka-knowledge</span></td><td><code class="inline">t_knowledge_base</code>、<code class="inline">t_kb_document</code>、<code class="inline">t_kb_chunk</code></td><td>知识库（embedding_model、chunk_strategy/size/overlap、统计数）；文档（kb_id、tenant_id、name、file_type、file_path、content、status、error_msg、chunk_count、strategy/size/overlap 可覆盖、created_by）；切片（kb_id、doc_id、tenant_id、chunk_index、content、char_count、embedding JSON、embedding_model、dim、metadata JSON）</td></tr>
+              <tr><td><span class="svc ai">ka-ai</span></td><td><code class="inline">t_ai_session</code>、<code class="inline">t_ai_message</code>、<code class="inline">t_ai_tool</code>、<code class="inline">t_ai_tool_log</code></td><td>会话（tenant_id、user_id、username、title、channel、统计）；消息（session_id、role、content、citations/tool_calls JSON、confidence、need_human、ticket_id/no、latency_ms）；工具（tool_key、display_name、description、service_name、params_hint、enabled、whitelisted）；工具日志（tenant_id、session_id、tool_key、arguments、result、success、duration_ms）</td></tr>
+              <tr><td><span class="svc ticket">ka-ticket</span></td><td><code class="inline">t_ticket</code>、<code class="inline">t_ticket_log</code></td><td>工单（ticket_no、tenant_id、user_id、username、session_id、message_id、source、subject、description、priority、status、assignee_id/name、resolution、satisfied、remark 等）；日志（ticket_id、action、from_status、to_status、operator_id/name、remark）</td></tr>
+              <tr><td><span class="svc eval">ka-eval</span></td><td><code class="inline">t_eval_dataset</code>、<code class="inline">t_eval_qa</code>、<code class="inline">t_eval_run</code>、<code class="inline">t_feedback</code>、<code class="inline">t_pending_qa</code></td><td>评测集；QA（expected_doc_names / expected_keywords JSON）；评测记录（配置 + 5 项指标 + detail JSON）；反馈（message_id、user_id、type UP/DOWN、reason、comment、corrected_answer、question、answer、session_id、status）；待补充问答（kb_id、question、answer、source_feedback_id、status、doc_id）</td></tr>
+              <tr><td><span class="svc biz">ka-biz</span></td><td><code class="inline">t_biz_order</code>、<code class="inline">t_biz_course</code></td><td>订单（order_no、tenant_id、user_id、product_name、amount、status、logistics）；课程（name、teacher、price、stock、description、tenant_id）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>核心关系图（读表顺序）</h3>
+        <div class="arch" style="padding:18px 20px">
+          <div class="arch-row" style="justify-content:flex-start">
+            <div class="arch-box client" style="min-width:auto;text-align:left"><b>t_tenant</b><small>1 个租户 → N 个用户 / 知识库 / 会话 / 工单 / 评测集 / 反馈…（全部业务表都带 tenant_id）</small></div>
+          </div>
+          <div class="arch-arrow" style="text-align:left">↓ 按业务链路看</div>
+          <div class="arch-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+            <div class="arch-svc k"><b>知识库链路</b><small>t_knowledge_base 1─N t_kb_document 1─N t_kb_chunk<br>反馈审核通过后 → 在某个知识库下新增一条 qa 类型 t_kb_document（记录 doc_id 到 t_pending_qa）</small></div>
+            <div class="arch-svc ai"><b>对话链路</b><small>t_ai_session 1─N t_ai_message（session_id）<br>t_ai_message.ticket_id 指向 t_ticket；t_ai_tool_log.session_id 记录一轮对话里的工具调用</small></div>
+            <div class="arch-svc t"><b>工单链路</b><small>t_ticket 1─N t_ticket_log（ticket_id）<br>来源：用户手动 USER_MANUAL / 模型工具 AGENT_TOOL / AI 低置信 AI_FALLBACK</small></div>
+            <div class="arch-svc e"><b>评测与反馈链路</b><small>t_eval_dataset 1─N t_eval_qa / t_eval_run<br>t_feedback.source_message_id → 用户对某条 AI 回答的赞/踩；t_feedback 1─0..1 t_pending_qa（source_feedback_id）</small></div>
+          </div>
+        </div>
+
+        <h3>多租户与权限规则</h3>
+        <div class="grid g2">
+          <div class="card accent">
+            <h4>租户隔离</h4>
+            <ul>
+              <li>JWT payload 带 <code class="inline">tid</code> → 网关写入 <code class="inline">X-Tenant-Id</code> → <code class="inline">UserContext.tenantId()</code>；</li>
+              <li>所有 Mapper 的查询/更新都带 <code class="inline">tenant_id = #{tenantId}</code>（知识库、文档、切片、会话、消息、工单、评测、反馈、待补充、订单、课程）；</li>
+              <li>跨服务内部接口（检索、建工单、消息上下文、QA 文档、评测索引）都把 <code class="inline">tenantId</code> 作为参数显式传递；</li>
+              <li>越权场景兜底：会话/工单详情校验归属，不匹配返回 403/404。</li>
+            </ul>
+          </div>
+          <div class="card vl">
+            <h4>角色权限</h4>
+            <ul>
+              <li><code class="inline">ADMIN</code>：注册新团队时自动获得；可看本租户全部工单、操作工单；</li>
+              <li><code class="inline">AGENT</code>：种子数据提供 agent1 / agent2，可分配/处理/回访工单；</li>
+              <li><code class="inline">USER</code>：通过租户 code 加入的用户；仅能看自己的工单/会话；不能操作工单状态；</li>
+              <li>权限校验位置：工单写操作在 <code class="inline">TicketService.requireAgent()</code>，列表/详情按角色过滤；AI 会话归属校验在 <code class="inline">ChatService</code>。</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>当前种子数据快照（随时可被你的操作改变）</h3>
+        <div class="kv">
+          <span><b>租户</b> 2 个（1: 主演示团队，2: 第二团队）</span>
+          <span><b>用户</b> admin / agent1 / agent2 / user1（租户1），admin2 / user2（租户2），密码均为 123456</span>
+          <span><b>知识库</b> 1 产品与课程知识库（租户1）、2 云帆学员服务知识库（租户2）</span>
+          <span><b>文档 / 切片</b> 9 篇 / 12 片（均 DONE）</span>
+          <span><b>工具</b> query_order、query_course_stock、create_ticket、search_knowledge 全部启用且在白名单</span>
+          <span><b>评测</b> 数据集 1 个，30 条 QA；历次评测记录保存在 t_eval_run</span>
+        </div>
+      </section>
+
+      <!-- ==================== 12. FAQ ==================== -->
+      <section class="sec" id="faq">
+        <div class="sec-head">
+          <div class="sec-no">12</div>
+          <div>
+            <h2>细节与排错：这些“为什么”想清楚，代码就真的懂了</h2>
+            <p>把开发/演示中最常遇到的坑和设计取舍集中回答一遍，每个都对应具体代码。</p>
+          </div>
+        </div>
+        <div class="grid g2">
+          <div class="card am">
+            <h4>Q1：浏览器打开 <code class="inline">localhost:8080</code> 显示 404 / 访问失败？</h4>
+            <p>8080 是纯 API 网关，没有首页路由。验证请访问 <code class="inline">http://localhost:8080/api/auth/health</code>（返回 ka-auth UP），或者打开前端 <code class="inline">http://localhost:5173/5174</code>。前端页面通过 Vite 代理访问 /api。</p>
+          </div>
+          <div class="card am">
+            <h4>Q2：为什么前端有时在 5174，而不是 5173？</h4>
+            <p>Vite 配了 <code class="inline">server.port=5173</code> 但没开 strictPort；5173 被其它项目（比如 gym-admin）占用时会自动顺延到 5174。看 <code class="inline">npm run dev</code> 终端输出的 Local 地址为准；想固定端口就先停掉占用进程或给 vite.config.js 加 <code class="inline">strictPort: true</code>。</p>
+          </div>
+          <div class="card am">
+            <h4>Q3：服务启动报 DataSource 找不到 url / Nacos 配置为空？</h4>
+            <p>公共配置（数据源/Redis/JWT/MyBatis/日志）在 Nacos 的 <code class="inline">knowact</code> 命名空间里，不在本地 yml。先确认 Nacos 里已执行过 <code class="inline">scripts/init-nacos-config.ps1</code>，并且各服务 <code class="inline">spring.cloud.nacos.config.namespace: knowact</code>；启动日志出现 <code class="inline">Load config[dataId=knowact-common.yaml, group=DEFAULT_GROUP] success</code> 才算成功。不能把配置放 public——3.x 客户端对老 2.1 服务端在 public 下读不到。</p>
+          </div>
+          <div class="card am">
+            <h4>Q4：Redis 挂了问答还能用吗？</h4>
+            <p>能。SessionMemoryService 里所有 Redis 操作都 try-catch 降级：读不到就回源查 <code class="inline">t_ai_message</code> 最近 N 条，写失败只打 warn。Redis 只是「最近上下文缓存」，MySQL 才是持久化真相。同理知识库检索失败、工具执行失败、消息上下文查询失败都做了降级，尽量不影响主回答。</p>
+          </div>
+          <div class="card am">
+            <h4>Q5：为什么不会出现重复工单？</h4>
+            <p><code class="inline">TicketTools.createTicket</code> 成功后会把工单放进本次请求的 <code class="inline">ToolCallState.createdTicket</code>；最后低置信兜底判断 <code class="inline">needHuman && ticket == null</code> 才自动建单，所以模型已经调工具建过单就不会再建。另外提示词也要求模型把工单号告诉用户。</p>
+          </div>
+          <div class="card am">
+            <h4>Q6：引用编号 <code class="inline">[1]</code> 是怎么和原文对上的？</h4>
+            <p>检索结果按顺序从 1 编号，系统提示词中每个参考资料前带 <code class="inline">[编号] 来源：文档名</code>，模型被要求引用时在句末标 <code class="inline">[n]</code>。服务端用 <code class="inline">answer.contains("[n]")</code> 回填 citation.used；前端把正文的 <code class="inline">[n]</code> 渲染成高亮标签，引用面板列出对应原文，点开就能核对。</p>
+          </div>
+          <div class="card am">
+            <h4>Q7：为什么上传文档是异步，而 QA 沉淀是同步？</h4>
+            <p>上传的 PDF/Word 可能很大，解析+向量化耗时，用 <code class="inline">@Async</code> 不阻塞接口，前端轮询状态；反馈审核通过生成的是很短的问答文本（qa 策略甚至不切分），同步入库后接口直接能返回 docId 与切片数，用户体验更好。两者走的是同一套 <code class="inline">doIngest</code> 逻辑。</p>
+          </div>
+          <div class="card am">
+            <h4>Q8：为什么评测的“命中率”是 Hit@1？</h4>
+            <p>代码里 <code class="inline">t_top1Hits</code> 统计 firstRank==1 的题数，字段 <code class="inline">hit_rate</code> 表示「第一条结果就命中」的严格指标；同时还有 <code class="inline">recall_at_k</code>（前 K 条内命中）和 <code class="inline">mrr</code>（首个相关结果的倒数排名均值），三个指标互补。</p>
+          </div>
+          <div class="card am">
+            <h4>Q9：工具开关改了为什么立即生效？</h4>
+            <p>ChatService 每次请求都会调 <code class="inline">ToolRegistry.whitelistedCallbacks()</code>，它实时查 <code class="inline">t_ai_tool where enabled=1 and whitelisted=1</code>，不缓存；所以后台改完开关，下一轮问答模型就看不到被禁用的工具。</p>
+          </div>
+          <div class="card am">
+            <h4>Q10：为什么没有用 ES / MQ / Seata？</h4>
+            <p>当前数据量很小（几十个切片），Java 内存里 BM25 + 余弦混合检索 10ms 级完成且离线可跑；文档入库用本地线程池 + 状态机；所有服务共用一个 MySQL 库、跨服务写入只有建单/沉淀 QA 等单表操作，靠状态机和事务就够。项目在这些点保留了清晰的扩展接口：<code class="inline">RetrievalEngine</code> 可替换成 ES 混合检索，<code class="inline">ingestAsync</code> 可换成 MQ 消费，反馈审核入库可用 Seata/MQ 可靠消息保证最终一致。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 13. 一分钟讲清 ==================== -->
+      <section class="sec" id="pitch">
+        <div class="sec-head">
+          <div class="sec-no">13</div>
+          <div>
+            <h2>一分钟讲清这个项目（答辩 / 面试版）</h2>
+            <p>如果只能讲 60 秒，按下面 8 句话讲，逻辑完整且每个点都能落到代码。</p>
+          </div>
+        </div>
+        <div class="card vl" style="padding:22px 26px">
+          <ol style="margin:0">
+            <li><b>整体架构</b>：基于 Spring Boot 3.5 + Spring Cloud Alibaba + MyBatis 的 7 服务微架构，网关统一 JWT 鉴权并把用户/租户信息透传给下游，Nacos 做服务发现和配置中心（公共配置放 <code class="inline">knowact</code> 命名空间），Vue3 + Element Plus + ECharts 做后台。</li>
+            <li><b>知识库</b>：多租户知识库支持上传 PDF/Word/Markdown/TXT，文档入库走「解析 → 切片 → 向量化 → 落库」异步流水线，带 PENDING→PARSING→CHUNKING→EMBEDDING→DONE/FAILED 状态机；实现了 fixed/sentence/recursive/qa 四种分块策略，Embedding 支持本地特征哈希（离线可跑）和 OpenAI 兼容接口。</li>
+            <li><b>混合检索</b>：自研 BM25（k1=1.5,b=0.75）+ 向量余弦，按 0.6/0.4 加权融合，支持 hybrid/vector/keyword 三种模式，返回总分与两个子分，支持 topK 和最低分过滤。</li>
+            <li><b>RAG 流式问答</b>：ka-ai 用 SSE（meta/citations/delta/done/error 五类事件）逐字输出，回答要求标 <code class="inline">[n]</code> 引用并可展开查看原文片段与分数，实现引用溯源。</li>
+            <li><b>Agent 工具调用</b>：基于 Spring AI Function Calling 暴露 4 个工具（查订单、查课程库存、建工单、查知识库），工具按 <code class="inline">t_ai_tool</code> 的 enabled+whitelisted 白名单动态注册，租户/用户信息从 ToolContext 注入而非由模型生成，每次调用写 <code class="inline">t_ai_tool_log</code> 审计。</li>
+            <li><b>会话记忆与人工兜底</b>：会话沿用 t_ai_session / t_ai_message 双表持久化，Redis 缓存最近 10 条上下文（未命中回源数据库并回填）；用启发式置信度评估回答，低于 0.45 或用户点「转人工」自动创建工单，工单走 CREATED→ASSIGNED→PROCESSING→RESOLVED→CLOSED 状态机（回访不满意可重回处理中），带操作日志和乐观并发控制。</li>
+            <li><b>检索评测</b>：内置 30 条 QA 评测集，评测时在内存临时索引上按指定分块策略/参数/Embedding 模型重建索引，计算 Recall@K、Hit@1 命中率、MRR、关键词命中率、平均耗时，并支持逐题溯源与看板对比。</li>
+            <li><b>反馈闭环</b>：用户 👍/👎 + 纠错标注写入反馈表，运营可以把反馈沉淀为待补充问答，审核通过后写入知识库生成 QA 文档并同步向量化，让下一轮问答马上能检索到新知识，形成「回答 → 反馈 → 沉淀 → 检索提升」的闭环。</li>
+          </ol>
+        </div>
+        <div class="note tip"><b>可能的追问与回答要点：</b><br>
+          · <b>分块怎么选？</b> 默认 recursive 500/80；说明/政策类可用 sentence 保完整句，FAQ/沉淀问答用 qa；不同组合用评测看板对比后决定。<br>
+          · <b>怎么防幻觉？</b> 提示词强制无依据拒答 + 回答带引用 + 置信度评估 + 低置信自动转人工；工具数据只来自真实业务接口。<br>
+          · <b>怎么保证多租户安全？</b> JWT 带 tid → 网关头 → UserContext；所有 SQL 带 tenant_id；工具/内部接口显式传 tenantId；归属校验防越权。<br>
+          · <b>怎么扩展？</b> 接入真实 Embedding 模型只需配环境变量；检索可替换 ES（BM25 + dense_vector kNN）；入库可接 RabbitMQ 削峰；跨服务写可用 Seata 或可靠消息；评测可增加 LLM 裁判的答案质量指标。
+        </div>
+      </section>
+
+      <div class="footer">
+        KnowAct 代码逻辑全景导读 · 与 <code>README.md</code> 同级存放 · 单文件离线可用<br>
+        建议配合 <code>README.md</code>（运行步骤、接口全量文档）与 <code>README.html</code> 一起阅读
+      </div>
+
+    </div>
+  </main>
+</div>
+<button class="to-top" id="toTop" aria-label="回到顶部">↑</button>
+<script>
+(function () {
+  /* ---------- 代码高亮（轻量离线实现） ---------- */
+  var KW = new Set(('public private protected static final class interface enum record extends implements return if else for while switch case break continue new try catch finally throw throws void int long double float boolean char byte short null true false this super import package default do instanceof var let const function async await export from typeof ' +
+    'select insert update delete values into set where order by limit and or not as join left on group count coalesce avg desc asc union distinct').split(/\s+/));
+
+  function esc(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function highlight(el) {
+    var lang = el.getAttribute('data-lang') || '';
+    if (!lang || lang === 'text') return;
+    var src = el.textContent;
+    var i = 0, out = '';
+    while (i < src.length) {
+      var rest = src.slice(i), m;
+      if (lang === 'yaml' && (m = /^#[^\n]*/.exec(rest))) {
+        out += '<span class="tok-comment">' + esc(m[0]) + '</span>'; i += m[0].length; continue;
+      }
+      if (lang === 'sql' && (m = /^--[^\n]*/.exec(rest))) {
+        out += '<span class="tok-comment">' + esc(m[0]) + '</span>'; i += m[0].length; continue;
+      }
+      if ((lang === 'java' || lang === 'js') && ((m = /^\/\/[^\n]*/.exec(rest)) || (m = /^\/\*[\s\S]*?\*\//.exec(rest)))) {
+        out += '<span class="tok-comment">' + esc(m[0]) + '</span>'; i += m[0].length; continue;
+      }
+      if ((m = /^"(?:\\.|[^"\\\n])*"|^'(?:\\.|[^'\\\n])*'/.exec(rest))) {
+        out += '<span class="tok-string">' + esc(m[0]) + '</span>'; i += m[0].length; continue;
+      }
+      if (lang === 'java' && (m = /^@[A-Za-z_][\w.]*/.exec(rest))) {
+        out += '<span class="tok-annotation">' + esc(m[0]) + '</span>'; i += m[0].length; continue;
+      }
+      if ((m = /^[A-Za-z_$][\w$]*/.exec(rest))) {
+        var w = m[0];
+        out += KW.has(w) ? '<span class="tok-keyword">' + esc(w) + '</span>' : esc(w);
+        i += w.length; continue;
+      }
+      if ((m = /^\d+(?:\.\d+)?[fFdDlL]?\b/.exec(rest))) {
+        out += '<span class="tok-number">' + esc(m[0]) + '</span>'; i += m[0].length; continue;
+      }
+      out += esc(src[i]); i++;
+    }
+    el.innerHTML = out;
+  }
+
+  document.querySelectorAll('pre code').forEach(highlight);
+
+  /* ---------- 复制代码 ---------- */
+  document.querySelectorAll('.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var codeEl = btn.closest('.code').querySelector('pre code');
+      if (!codeEl) return;
+      var text = codeEl.textContent;
+      var done = function () {
+        var old = btn.textContent;
+        btn.textContent = '已复制';
+        setTimeout(function () { btn.textContent = old; }, 1200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text, done); });
+      } else {
+        fallbackCopy(text, done);
+      }
+    });
+  });
+
+  function fallbackCopy(text, cb) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); cb(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  /* ---------- 进度条 + 目录高亮 + 回到顶部 ---------- */
+  var bar = document.getElementById('progress');
+  var toTop = document.getElementById('toTop');
+  var sections = Array.prototype.slice.call(document.querySelectorAll('section.sec'));
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('#nav a'));
+
+  function setActive(id) {
+    navLinks.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + id);
+    });
+  }
+
+  function onScroll() {
+    var doc = document.documentElement;
+    var max = doc.scrollHeight - doc.clientHeight;
+    bar.style.width = (max > 0 ? (doc.scrollTop / max) * 100 : 0) + '%';
+    toTop.classList.toggle('show', doc.scrollTop > 600);
+    var current = sections.length ? sections[0].id : '';
+    for (var k = 0; k < sections.length; k++) {
+      if (sections[k].getBoundingClientRect().top <= 140) current = sections[k].id;
+    }
+    setActive(current);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  onScroll();
+  toTop.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+  /* ---------- 移动端目录 ---------- */
+  var sidebar = document.getElementById('sidebar');
+  var mask = document.getElementById('mask');
+  var menuBtn = document.getElementById('menuBtn');
+  function closeMenu() { sidebar.classList.remove('open'); mask.classList.remove('show'); }
+  menuBtn.addEventListener('click', function () {
+    sidebar.classList.toggle('open');
+    mask.classList.toggle('show', sidebar.classList.contains('open'));
+  });
+  mask.addEventListener('click', closeMenu);
+  navLinks.forEach(function (a) { a.addEventListener('click', closeMenu); });
+
+  /* ---------- 目录搜索过滤 ---------- */
+  var search = document.getElementById('navSearch');
+  search.addEventListener('input', function () {
+    var q = search.value.trim().toLowerCase();
+    navLinks.forEach(function (a) {
+      a.style.display = (!q || a.textContent.toLowerCase().indexOf(q) >= 0) ? '' : 'none';
+    });
+    document.querySelectorAll('.nav-group').forEach(function (g) {
+      var visible = Array.prototype.some.call(g.querySelectorAll('a'), function (a) { return a.style.display !== 'none'; });
+      g.style.display = visible ? '' : 'none';
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+# ===================== 构建产物 =====================
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+knowact-web/node_modules/
+knowact-web/dist/
+knowact-web/.vite/
+
+# ===================== IDE / 编辑器本地配置 =====================
+# 注意：.idea 中可能包含数据库连接、Apifox Token 等个人凭证，严禁提交
+.idea/
+*.iml
+.vscode/
+*.swp
+.screenshots/
+.DS_Store
+Thumbs.db
+
+# ===================== 日志与运行时数据 =====================
+logs/
+data/
+*.log
+*.err
+
+# ===================== 本地环境变量与密钥文件 =====================
+.env
+.env.*
+!.env.example
+application-local.yml
+application-local.yaml
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks

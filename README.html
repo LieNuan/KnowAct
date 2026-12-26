@@ -1,0 +1,2387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>KnowAct AI 全栈平台 · 项目文档</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%234f8cff'/%3E%3Cstop offset='1' stop-color='%237b5cff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='41' font-size='26' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%23fff'%3EKA%3C/text%3E%3C/svg%3E" />
+<style>
+pre code.hljs{display:block;overflow-x:auto;padding:1em}code.hljs{padding:3px 5px}/*!
+  Theme: GitHub Dark
+  Description: Dark theme as seen on github.com
+  Author: github.com
+  Maintainer: @Hirse
+  Updated: 2021-05-15
+
+  Outdated base version: https://github.com/primer/github-syntax-dark
+  Current colors taken from GitHub's CSS
+*/.hljs{color:#c9d1d9;background:#0d1117}.hljs-doctag,.hljs-keyword,.hljs-meta .hljs-keyword,.hljs-template-tag,.hljs-template-variable,.hljs-type,.hljs-variable.language_{color:#ff7b72}.hljs-title,.hljs-title.class_,.hljs-title.class_.inherited__,.hljs-title.function_{color:#d2a8ff}.hljs-attr,.hljs-attribute,.hljs-literal,.hljs-meta,.hljs-number,.hljs-operator,.hljs-selector-attr,.hljs-selector-class,.hljs-selector-id,.hljs-variable{color:#79c0ff}.hljs-meta .hljs-string,.hljs-regexp,.hljs-string{color:#a5d6ff}.hljs-built_in,.hljs-symbol{color:#ffa657}.hljs-code,.hljs-comment,.hljs-formula{color:#8b949e}.hljs-name,.hljs-quote,.hljs-selector-pseudo,.hljs-selector-tag{color:#7ee787}.hljs-subst{color:#c9d1d9}.hljs-section{color:#1f6feb;font-weight:700}.hljs-bullet{color:#f2cc60}.hljs-emphasis{color:#c9d1d9;font-style:italic}.hljs-strong{color:#c9d1d9;font-weight:700}.hljs-addition{color:#aff5b4;background-color:#033a16}.hljs-deletion{color:#ffdcd7;background-color:#67060c}
+
+:root {
+  --primary: #3f7bff;
+  --accent: #6a5cff;
+  --bg: #f4f6fb;
+  --card: #ffffff;
+  --text: #1f2d3d;
+  --text-2: #5c667a;
+  --muted: #8a94a6;
+  --line: #e8edf5;
+  --code-bg: #0f172a;
+  --sidebar-w: 276px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.75;
+}
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ---------- 侧边栏 ---------- */
+.sidebar {
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  width: var(--sidebar-w);
+  background: linear-gradient(180deg, #0d1830 0%, #122345 60%, #162a52 100%);
+  color: #c7d3ea;
+  display: flex;
+  flex-direction: column;
+  z-index: 50;
+  box-shadow: 4px 0 24px rgba(13, 24, 48, 0.18);
+}
+.sb-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 22px 20px 16px;
+}
+.sb-logo {
+  width: 42px; height: 42px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #4f8cff, #7b5cff);
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 800; font-size: 16px; letter-spacing: 1px;
+  box-shadow: 0 6px 18px rgba(79, 140, 255, 0.35);
+}
+.sb-name { color: #fff; font-size: 17px; font-weight: 700; letter-spacing: .3px; }
+.sb-sub { color: #8fa3c8; font-size: 11px; margin-top: 2px; letter-spacing: 1px; }
+.sb-search { padding: 4px 16px 12px; }
+.sb-search input {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  color: #fff;
+  padding: 8px 12px;
+  font-size: 13px;
+  outline: none;
+  transition: all .15s;
+}
+.sb-search input::placeholder { color: #7f92b5; }
+.sb-search input:focus { border-color: #5b8dff; background: rgba(255, 255, 255, 0.12); }
+.sb-toc {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 10px 16px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.2) transparent;
+}
+.sb-toc::-webkit-scrollbar { width: 6px; }
+.sb-toc::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 3px; }
+.toc-item {
+  display: block;
+  color: #b9c7e2;
+  font-size: 13.5px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  margin-bottom: 2px;
+  transition: all .15s;
+  border-left: 2px solid transparent;
+}
+.toc-item:hover { background: rgba(255, 255, 255, 0.08); color: #fff; text-decoration: none; }
+.toc-item.active { background: linear-gradient(90deg, rgba(63,123,255,.35), rgba(106,92,255,.28)); color: #fff; border-left-color: #7ea9ff; }
+.toc-l2 { font-weight: 600; }
+.toc-l3 { padding-left: 26px; font-size: 12.5px; color: #93a5c6; }
+.toc-item.hidden { display: none; }
+.sb-foot {
+  padding: 14px 18px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11.5px;
+  color: #7f92b5;
+  line-height: 1.8;
+}
+.sb-foot b { color: #b9c7e2; font-weight: 600; }
+.sb-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #9fb4d8;
+  font-size: 11px;
+  margin: 2px 4px 2px 0;
+}
+
+/* ---------- 主区域 ---------- */
+.main { margin-left: var(--sidebar-w); padding: 0 26px 60px; }
+.hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0 0 22px 22px;
+  background: linear-gradient(125deg, #1b3a8c 0%, #2f5fdc 42%, #6a5cff 100%);
+  color: #fff;
+  padding: 40px 44px 34px;
+  margin: 0 -26px 22px;
+  box-shadow: 0 10px 34px rgba(47, 95, 220, 0.25);
+}
+.hero::before, .hero::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+}
+.hero::before { width: 340px; height: 340px; right: -90px; top: -150px; }
+.hero::after { width: 220px; height: 220px; right: 120px; bottom: -150px; background: rgba(255,255,255,.06); }
+.hero-inner { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; }
+.hero-badge {
+  display: inline-block;
+  font-size: 11px;
+  letter-spacing: 2.2px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  margin-bottom: 14px;
+}
+.hero h1 { margin: 0; font-size: 34px; font-weight: 800; letter-spacing: .5px; }
+.hero-sub { margin: 10px 0 18px; font-size: 15px; color: rgba(255, 255, 255, 0.86); }
+.hero-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.hero-tag {
+  font-size: 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+.hero-stats { display: flex; flex-wrap: wrap; gap: 26px; margin-top: 24px; }
+.hero-stat b { display: block; font-size: 22px; font-weight: 800; line-height: 1.2; }
+.hero-stat span { font-size: 12px; color: rgba(255, 255, 255, 0.75); }
+
+.content {
+  max-width: 1080px;
+  margin: 0 auto;
+  background: var(--card);
+  border-radius: 16px;
+  padding: 34px 44px 46px;
+  box-shadow: 0 2px 14px rgba(26, 46, 94, 0.07);
+}
+
+/* ---------- Markdown 排版 ---------- */
+.content > h2 {
+  position: relative;
+  font-size: 24px;
+  font-weight: 800;
+  margin: 44px 0 16px;
+  padding: 0 0 12px 16px;
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: 20px;
+}
+.content > h2:first-child { margin-top: 4px; }
+.content > h2::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 4px;
+  width: 5px; height: 24px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--primary), var(--accent));
+}
+.content h3 {
+  font-size: 18.5px;
+  font-weight: 700;
+  margin: 32px 0 12px;
+  padding-left: 12px;
+  border-left: 4px solid #a9c3ff;
+  scroll-margin-top: 20px;
+}
+.content h4 { font-size: 16px; margin: 24px 0 10px; }
+.content p { margin: 10px 0; }
+.content ul, .content ol { padding-left: 24px; margin: 10px 0; }
+.content li { margin: 5px 0; }
+.content li > p { margin: 4px 0; }
+.content hr { border: none; border-top: 1px dashed #dfe6f2; margin: 30px 0; }
+.content blockquote {
+  margin: 14px 0;
+  padding: 10px 16px;
+  background: #f3f7ff;
+  border-left: 4px solid var(--primary);
+  border-radius: 0 8px 8px 0;
+  color: #40506e;
+}
+.content blockquote p { margin: 4px 0; }
+.content strong { color: #14213d; }
+.anchor {
+  margin-left: 8px;
+  color: #c3cde0;
+  font-weight: 400;
+  opacity: 0;
+  transition: opacity .15s;
+  text-decoration: none;
+}
+h2:hover .anchor, h3:hover .anchor { opacity: 1; }
+
+/* 行内代码 */
+.content :not(pre) > code {
+  background: #eef2fb;
+  color: #2b4bd8;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-family: 'JetBrains Mono', Consolas, Menlo, monospace;
+  font-size: 0.88em;
+  word-break: break-word;
+}
+
+/* 代码块 */
+.code-block {
+  margin: 14px 0 18px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--code-bg);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.18);
+}
+.code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: #16213c;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.code-lang {
+  font-size: 11px;
+  letter-spacing: 1.4px;
+  font-weight: 700;
+  color: #8ea6d6;
+  font-family: Consolas, Menlo, monospace;
+}
+.copy-btn {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #b9c9e6;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all .15s;
+}
+.copy-btn:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.copy-btn.done { color: #6ee7a8; border-color: rgba(110, 231, 168, 0.5); }
+.code-block pre {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.68;
+}
+.code-block pre code.hljs {
+  background: transparent;
+  padding: 0;
+  font-family: 'JetBrains Mono', Consolas, Menlo, monospace;
+  font-size: 13px;
+  white-space: pre;
+}
+
+/* 表格 */
+.table-wrap {
+  margin: 14px 0 20px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 1px 4px rgba(26, 46, 94, 0.04);
+}
+.content table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 560px; }
+.content thead th {
+  background: linear-gradient(180deg, #f3f7ff, #edf3ff);
+  color: #2c3e66;
+  font-weight: 700;
+  text-align: left;
+  padding: 10px 13px;
+  border-bottom: 1px solid #dbe5f6;
+  white-space: nowrap;
+}
+.content tbody td {
+  padding: 9px 13px;
+  border-bottom: 1px solid #eef2f8;
+  vertical-align: top;
+}
+.content tbody tr:last-child td { border-bottom: none; }
+.content tbody tr:nth-child(even) { background: #fafcff; }
+.content tbody tr:hover { background: #f1f6ff; }
+.content table code { white-space: nowrap; }
+
+/* 页脚与悬浮按钮 */
+.page-foot {
+  max-width: 1080px;
+  margin: 18px auto 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+#toTop {
+  position: fixed;
+  right: 26px; bottom: 28px;
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  color: #fff;
+  font-size: 18px;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(63, 123, 255, 0.38);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: all .2s;
+  z-index: 60;
+}
+#toTop.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
+.mobile-bar { display: none; }
+.overlay { display: none; }
+
+@media (max-width: 960px) {
+  .sidebar { transform: translateX(-100%); transition: transform .22s ease; }
+  .sidebar.open { transform: translateX(0); }
+  .main { margin-left: 0; padding: 0 12px 48px; }
+  .hero { margin: 0 -12px 16px; padding: 28px 20px 24px; border-radius: 0 0 18px 18px; }
+  .hero h1 { font-size: 26px; }
+  .content { padding: 20px 16px 30px; border-radius: 12px; }
+  .mobile-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 4px;
+    color: #1f2d3d;
+    font-weight: 700;
+  }
+  .menu-btn {
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .overlay.show {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 15, 30, 0.45);
+    z-index: 40;
+  }
+}
+@media print {
+  .sidebar, .hero, #toTop, .mobile-bar, .copy-btn, .anchor { display: none !important; }
+  .main { margin: 0; padding: 0; }
+  .content { box-shadow: none; padding: 0; max-width: none; }
+  .code-block { box-shadow: none; }
+  body { background: #fff; font-size: 12px; }
+}
+
+</style>
+</head>
+<body>
+<aside class="sidebar" id="sidebar">
+  <div class="sb-brand">
+    <div class="sb-logo">KA</div>
+    <div>
+      <div class="sb-name">KnowAct</div>
+      <div class="sb-sub">AI 全栈平台 · 项目文档</div>
+    </div>
+  </div>
+  <div class="sb-search">
+    <input id="tocSearch" type="search" placeholder="搜索目录，例如：接口 / 评测 / 部署" autocomplete="off" />
+  </div>
+  <nav class="sb-toc" id="tocBox">
+    <a class="toc-item toc-l2" href="#sec-1" data-text="一、整体架构">一、整体架构</a><a class="toc-item toc-l2" href="#sec-2" data-text="二、技术栈">二、技术栈</a><a class="toc-item toc-l2" href="#sec-3" data-text="三、目录结构">三、目录结构</a><a class="toc-item toc-l2" href="#sec-4" data-text="四、快速开始">四、快速开始</a><a class="toc-item toc-l3" href="#sec-5" data-text="1. 前置条件">1. 前置条件</a><a class="toc-item toc-l3" href="#sec-6" data-text="2. 初始化数据库">2. 初始化数据库</a><a class="toc-item toc-l3" href="#sec-7" data-text="3. 初始化 nacos 配置中心">3. 初始化 Nacos 配置中心</a><a class="toc-item toc-l3" href="#sec-8" data-text="4. 构建并启动后端">4. 构建并启动后端</a><a class="toc-item toc-l3" href="#sec-9" data-text="5. 启动前端">5. 启动前端</a><a class="toc-item toc-l3" href="#sec-10" data-text="6. 演示账号（密码均为 123456）">6. 演示账号（密码均为 123456）</a><a class="toc-item toc-l2" href="#sec-11" data-text="五、功能与实现对照">五、功能与实现对照</a><a class="toc-item toc-l3" href="#sec-12" data-text="1. 知识库：多租户空间 → 上传 → 解析 → 切片 → 向量化 → 元数据与权限">1. 知识库：多租户空间 → 上传 → 解析 → 切片 → 向量化 → 元数据与权限</a><a class="toc-item toc-l3" href="#sec-13" data-text="2. rag 问答：混合检索 → 引用溯源 → sse 流式输出">2. RAG 问答：混合检索 → 引用溯源 → SSE 流式输出</a><a class="toc-item toc-l3" href="#sec-14" data-text="3. agent 工具调用：spring ai function calling 白名单">3. Agent 工具调用：Spring AI Function Calling 白名单</a><a class="toc-item toc-l3" href="#sec-15" data-text="4. 会话记忆：双表 + redis 最近 n 条">4. 会话记忆：双表 + Redis 最近 N 条</a><a class="toc-item toc-l3" href="#sec-16" data-text="5. 人工兜底：低置信 / 转人工 + 工单状态机">5. 人工兜底：低置信 / 转人工 + 工单状态机</a><a class="toc-item toc-l3" href="#sec-17" data-text="6. 检索评测：recall@k / 命中率 / 不同策略与模型对比">6. 检索评测：Recall@K / 命中率 / 不同策略与模型对比</a><a class="toc-item toc-l3" href="#sec-18" data-text="7. 反馈闭环">7. 反馈闭环</a><a class="toc-item toc-l3" href="#sec-19" data-text="8. vue3 管理后台">8. Vue3 管理后台</a><a class="toc-item toc-l2" href="#sec-20" data-text="六、数据库表一览（sql/init.sql）">六、数据库表一览（sql/init.sql）</a><a class="toc-item toc-l2" href="#sec-21" data-text="七、配置说明">七、配置说明</a><a class="toc-item toc-l3" href="#sec-22" data-text="nacos 配置中心（公共配置）">Nacos 配置中心（公共配置）</a><a class="toc-item toc-l3" href="#sec-23" data-text="环境变量（根目录 .env，模板见 .env.example）">环境变量（根目录 .env，模板见 .env.example）</a><a class="toc-item toc-l3" href="#sec-24" data-text="可调参数">可调参数</a><a class="toc-item toc-l2" href="#sec-25" data-text="八、完整接口文档">八、完整接口文档</a><a class="toc-item toc-l3" href="#sec-26" data-text="8.1 通用约定">8.1 通用约定</a><a class="toc-item toc-l3" href="#sec-27" data-text="8.2 认证服务 ka-auth（5 个接口）">8.2 认证服务 ka-auth（5 个接口）</a><a class="toc-item toc-l3" href="#sec-28" data-text="8.3 知识库服务 ka-knowledge（13 个对外接口 + 5 个内部接口）">8.3 知识库服务 ka-knowledge（13 个对外接口 + 5 个内部接口）</a><a class="toc-item toc-l3" href="#sec-29" data-text="8.4 ai 问答服务 ka-ai（10 个对外接口 + 1 个内部接口）">8.4 AI 问答服务 ka-ai（10 个对外接口 + 1 个内部接口）</a><a class="toc-item toc-l3" href="#sec-30" data-text="8.5 工单服务 ka-ticket（8 个对外接口 + 1 个内部接口）">8.5 工单服务 ka-ticket（8 个对外接口 + 1 个内部接口）</a><a class="toc-item toc-l3" href="#sec-31" data-text="8.6 业务数据服务 ka-biz（2 个对外接口 + 3 个内部接口）">8.6 业务数据服务 ka-biz（2 个对外接口 + 3 个内部接口）</a><a class="toc-item toc-l3" href="#sec-32" data-text="8.7 评测与反馈服务 ka-eval（21 个对外接口）">8.7 评测与反馈服务 ka-eval（21 个对外接口）</a><a class="toc-item toc-l3" href="#sec-33" data-text="8.8 完整调用示例（curl）">8.8 完整调用示例（curl）</a><a class="toc-item toc-l2" href="#sec-34" data-text="九、常见问题与注意点">九、常见问题与注意点</a>
+  </nav>
+  <div class="sb-foot">
+    <div><b>版本</b> v1.0.0 &nbsp;·&nbsp; <b>更新</b> 2026/12/26</div>
+    <div style="margin-top:6px">
+      <span class="sb-tag">Spring Boot 3.5.16</span>
+      <span class="sb-tag">Spring AI 1.1.8</span>
+      <span class="sb-tag">Vue 3</span>
+    </div>
+  </div>
+</aside>
+<div class="overlay" id="overlay"></div>
+
+<div class="main">
+  <div class="mobile-bar">
+    <button class="menu-btn" id="menuBtn" type="button">☰ 目录</button>
+    <span>KnowAct AI 全栈平台</span>
+  </div>
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="hero-badge">PROJECT DOCUMENTATION</div>
+      <h1>KnowAct AI 全栈平台</h1>
+      <p class="hero-sub">多租户知识库 · RAG 混合检索与引用溯源 · Spring AI Function Calling · 工单状态机 · 检索评测 · 反馈闭环</p>
+      <div class="hero-tags">
+        <span class="hero-tag">Spring Boot 3.5.16</span>
+        <span class="hero-tag">Spring Cloud 2025.0.3</span>
+        <span class="hero-tag">Spring AI 1.1.8</span>
+        <span class="hero-tag">Nacos · OpenFeign · Gateway</span>
+        <span class="hero-tag">MySQL 8 · Redis</span>
+        <span class="hero-tag">Vue 3 · Element Plus · ECharts</span>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><b>7</b><span>微服务 + 网关</span></div>
+        <div class="hero-stat"><b>69</b><span>REST 接口（59 对外 + 10 内部）</span></div>
+        <div class="hero-stat"><b>18</b><span>业务数据表</span></div>
+        <div class="hero-stat"><b>30</b><span>检索评测 QA 样本</span></div>
+        <div class="hero-stat"><b>8</b><span>后台功能页面</span></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="content">
+<h1>KnowAct AI 全栈平台</h1>
+<p>面向企业知识服务场景的 <strong>微服务 + RAG + Agent 工具调用 + 评测反馈闭环</strong> 全栈项目：</p>
+<ul>
+<li><strong>知识库</strong>：多租户空间 → 上传 PDF / Word / Markdown / TXT → 解析 → 切片（4 种策略）→ 向量化 → 元数据与权限</li>
+<li><strong>RAG 问答</strong>：混合检索（向量 + BM25 关键词）→ 引用溯源（回答带 <code>[1]</code> <code>[2]</code> 原文片段）→ SSE 流式逐字输出</li>
+<li><strong>Agent 工具调用</strong>：查订单、查课程库存、建工单、查知识库；服务端基于 Spring AI Function Calling 暴露 <strong>白名单工具</strong></li>
+<li><strong>会话记忆</strong>：沿用 <code>t_ai_session</code> / <code>t_ai_message</code> 双表 + Redis 最近 N 条上下文缓存</li>
+<li><strong>人工兜底</strong>：低置信回答自动生成工单 / 用户点击「转人工」生成工单；工单按状态机分配、处理、回访</li>
+<li><strong>检索评测</strong>：内置 30 条 QA 评测集，计算 Recall@K / 命中率@1 / MRR / 关键词命中率，对比不同分块策略与 Embedding 模型</li>
+<li><strong>反馈闭环</strong>：赞 / 踩 + 纠错标注 → 沉淀为待补充问答 → 审核通过后写入知识库（向量化入库）</li>
+<li><strong>Vue3 后台</strong>：评测看板（ECharts）、智能问答、知识库管理、切片预览、工具配置、会话监控、工单管理、检索评测、反馈闭环</li>
+</ul>
+<hr>
+<h2 id="sec-1">一、整体架构<a class="anchor" href="#sec-1" aria-label="链接">#</a></h2>
+<div class="code-block"><div class="code-head"><span class="code-lang">TEXT</span><button class="copy-btn" type="button">复制代码</button></div><pre><code class="hljs language-plaintext">                 ┌────────────────────────────┐
+                 │   knowact-web (Vue3 + Vite) │  http://127.0.0.1:5173
+                 └─────────────┬──────────────┘
+                               │ /api 代理
+                 ┌─────────────▼──────────────┐
+                 │  ka-gateway :8080          │  JWT 鉴权 / 路由 / CORS / SSE 透传
+                 │  (Spring Cloud Gateway)    │  透传 X-User-Id / X-Tenant-Id / X-Username / X-Role
+                 └───┬─────┬─────┬─────┬──────┘
+        ┌────────────┘     │     │     └──────────────────┐
+        ▼                  ▼     ▼                        ▼
+ ┌────────────┐   ┌──────────────┐  ┌────────────┐  ┌──────────────┐
+ │ ka-auth    │   │ ka-knowledge │  │ ka-ai      │  │ ka-eval      │
+ │ :9000      │   │ :9001        │  │ :9002      │  │ :9004        │
+ │ 租户/登录  │   │ 解析/切片/   │◄─┤ RAG/SSE/   │  │ 评测/反馈/   │
+ │ JWT 签发   │   │ 向量/混合检索│  │ Function   │  │ 待补充问答/  │
+ └────────────┘   └──────────────┘  │ Calling    │  │ 看板聚合     │
+                                    │ 会话记忆   │  └──────┬───────┘
+                                    └──┬──────┬──┘         │
+                          OpenFeign    │      │            │ OpenFeign
+                              ┌────────▼──┐ ┌─▼─────────┐  │
+                              │ ka-biz    │ │ ka-ticket │◄─┘
+                              │ :9005     │ │ :9003     │
+                              │ 订单/课程 │ │ 工单状态机 │
+                              └───────────┘ └───────────┘
+</code></pre></div>
+<p>基础设施：</p>
+<ul>
+<li><strong>Nacos</strong> <code>127.0.0.1:8848</code>（账号密码通过环境变量 <code>NACOS_USERNAME / NACOS_PASSWORD</code> 提供）：服务注册发现 + 配置中心，网关与 OpenFeign 均通过 <code>lb://服务名</code> 调用</li>
+<li><strong>MySQL 8</strong> <code>127.0.0.1:3306</code>（库名 <code>knowact</code>，连接信息通过环境变量 <code>KNOWACT_DB_*</code> 提供）：所有业务表</li>
+<li><strong>Redis</strong> <code>127.0.0.1:6379</code>（密码通过环境变量 <code>KNOWACT_REDIS_PASSWORD</code> 提供）：会话最近 N 条上下文缓存 <code>ai:session:{id}:recent</code></li>
+<li><strong>大模型</strong>：DeepSeek（OpenAI 兼容协议，<code>deepseek-chat</code>），由环境变量 <code>DEEPSEEK_API_KEY</code> 提供</li>
+<li><strong>配置与密钥</strong>：仓库不含明文密码/密钥，所有敏感项通过环境变量注入；本地放在根目录 <code>.env</code>（已被 <code>.gitignore</code> 忽略），模板见 <code>.env.example</code></li>
+</ul>
+<blockquote>
+<p>网关只暴露 <code>/api/**</code>；各服务的 <code>/internal/**</code> 内部接口只在服务间通过 OpenFeign 调用，外部不可达。</p>
+</blockquote>
+<hr>
+<h2 id="sec-2">二、技术栈<a class="anchor" href="#sec-2" aria-label="链接">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>层次</th>
+<th>技术</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>基础框架</td>
+<td>Java 21（兼容 JDK 25 运行）、Spring Boot 3.5.16、Maven 多模块</td>
+</tr>
+<tr>
+<td>微服务</td>
+<td>Spring Cloud 2025.0.3、Spring Cloud Alibaba 2025.0.0.0（Nacos Discovery）、Spring Cloud Gateway、OpenFeign、Spring Cloud LoadBalancer</td>
+</tr>
+<tr>
+<td>AI</td>
+<td>Spring AI 1.1.8（<code>ChatClient</code>、<code>@Tool</code> 注解、<code>ToolContext</code>、OpenAI 兼容 Chat 模型）</td>
+</tr>
+<tr>
+<td>持久层</td>
+<td>MyBatis 3.0.5（注解 SQL + <code>&lt;script&gt;</code> 动态查询）、MySQL 8、HikariCP</td>
+</tr>
+<tr>
+<td>缓存</td>
+<td>Spring Data Redis（StringRedisTemplate）</td>
+</tr>
+<tr>
+<td>文档解析</td>
+<td>Apache PDFBox 3.0.5（PDF）、Apache POI 5.4.1（docx）、UTF-8 文本（md/txt）</td>
+</tr>
+<tr>
+<td>安全</td>
+<td>Hutool JWT（HS256）+ BCrypt 密码哈希</td>
+</tr>
+<tr>
+<td>前端</td>
+<td>Vue 3.5、Vite 6、Element Plus 2.9、ECharts 5.6、axios、vue-router</td>
+</tr>
+</tbody></table></div>
+<hr>
+<h2 id="sec-3">三、目录结构<a class="anchor" href="#sec-3" aria-label="链接">#</a></h2>
+<div class="code-block"><div class="code-head"><span class="code-lang">TEXT</span><button class="copy-btn" type="button">复制代码</button></div><pre><code class="hljs language-plaintext">KnowAct/
+├── pom.xml                     # 父工程（Boot 3.5.16 + Spring Cloud + Spring AI BOM）
+├── sql/
+│   └── init.sql                # 建库建表 + 种子数据（2 租户 / 6 用户 / 2 知识库 / 4 工具 / 订单课程 / 30 条评测 QA）
+├── docs/samples/               # 示例知识文档（md / docx / pdf），首次启动自动导入知识库
+├── .env.example                # 环境变量模板（复制为 .env 填写真实值；.env 已被 .gitignore 忽略）
+├── nacos/
+│   └── knowact-common.yaml     # Nacos 配置中心公共配置（密码/密钥为 ${ENV_VAR} 占位）
+├── scripts/
+│   ├── init-nacos-config.ps1   # 初始化 Nacos 命名空间并发布公共配置（清理旧项目配置）
+│   ├── load-env.ps1            # 加载根目录 .env 到当前进程环境变量
+│   ├── start-all.ps1           # 一键启动 7 个微服务（自动加载 .env）
+│   └── stop-all.ps1            # 一键停止
+├── ka-common/                  # 公共模块：Result / PageResult / BizException / 全局异常 / JwtUtil / JsonUtil / UserContext
+├── ka-gateway/                 # 8080 网关：JwtAuthGlobalFilter、CorsConfig、路由配置
+├── ka-auth/                    # 9000 认证：登录、注册（自动建租户/加入租户）、租户成员
+├── ka-knowledge/               # 9001 知识库：KB/文档 CRUD、上传、解析、切片、向量化、混合检索、评测内存索引、QA 文档沉淀
+├── ka-ai/                      # 9002 AI：SSE 问答、RAG、Function Calling 工具、会话记忆、转人工、会话监控
+├── ka-ticket/                  # 9003 工单：状态机 + 流转日志 + 内部建单接口
+├── ka-eval/                    # 9004 评测与反馈：评测集/QA/运行、指标计算、看板、赞踩反馈、待补充问答
+├── ka-biz/                     # 9005 模拟业务数据：订单、课程/库存
+└── knowact-web/                # Vue3 管理后台
+    ├── src/api/http.js         # axios 封装 + SSE fetch 流式解析 + 登录态
+    ├── src/router/index.js     # 路由与登录守卫
+    └── src/views/              # Login / Dashboard / Chat / Knowledge / Tools / Sessions / Tickets / Eval / Feedback
+</code></pre></div>
+<hr>
+<h2 id="sec-4">四、快速开始<a class="anchor" href="#sec-4" aria-label="链接">#</a></h2>
+<h3 id="sec-5">1. 前置条件<a class="anchor" href="#sec-5" aria-label="链接">#</a></h3>
+<ul>
+<li>JDK 21+、Maven 3.9+</li>
+<li>Node.js 18+（推荐 20/24）</li>
+<li>MySQL 8 已启动（库名 <code>knowact</code>，连接信息通过环境变量配置）</li>
+<li>Redis 已启动（默认端口 6379，密码通过环境变量配置）</li>
+<li>Nacos 已启动（默认 <code>127.0.0.1:8848</code>，账号密码通过环境变量配置）</li>
+<li><code>DEEPSEEK_API_KEY</code> 已配置（DeepSeek API Key，AI 问答功能需要）</li>
+</ul>
+<p>仓库中<strong>不保存任何明文密码与密钥</strong>，统一通过环境变量注入。先复制模板生成本地 <code>.env</code> 并填写本机真实值：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">POWERSHELL</span><button class="copy-btn" type="button">复制代码</button></div><pre><code class="hljs language-powershell"><span class="hljs-built_in">cd</span> <span class="hljs-built_in">h</span>:\Code\Java\idea2\KnowAct
+<span class="hljs-built_in">Copy-Item</span> .env.example .env
+<span class="hljs-comment"># 编辑 .env，按本机环境填写 NACOS_*、KNOWACT_DB_*、KNOWACT_REDIS_*、KNOWACT_JWT_SECRET、DEEPSEEK_API_KEY 等</span>
+</code></pre></div>
+<blockquote>
+<p><code>.env</code> 已被 <code>.gitignore</code> 忽略，不会进入版本库。<code>scripts/start-all.ps1</code> 与 <code>scripts/init-nacos-config.ps1</code> 会自动加载根目录 <code>.env</code>（已存在的系统环境变量优先，不会被覆盖）。修改 MySQL / Redis / Nacos 的地址、账号或密码时，只需修改 <code>.env</code>（<code>nacos/knowact-common.yaml</code> 中仅保留非敏感默认值与 <code>${ENV_VAR}</code> 占位），必要时重新执行 <code>scripts/init-nacos-config.ps1</code>。</p>
+</blockquote>
+<h3 id="sec-6">2. 初始化数据库<a class="anchor" href="#sec-6" aria-label="链接">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="code-lang">POWERSHELL</span><button class="copy-btn" type="button">复制代码</button></div><pre><code class="hljs language-powershell">&amp; <span class="hljs-string">&#x27;C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe&#x27;</span> `
+  <span class="hljs-literal">--host</span>=<span class="hljs-number">127.0</span>.<span class="hljs-number">0.1</span> <span class="hljs-literal">--user</span>=root <span class="hljs-literal">--password</span>=<span class="hljs-string">&quot;&lt;你的MySQL密码&gt;&quot;</span> <span class="hljs-literal">--default-character-set</span>=utf8mb4 `
+  <span class="hljs-literal">-e</span> <span class="hljs-string">&quot;source h:/Code/Java/idea2/KnowAct/sql/init.sql&quot;</span>
+</code></pre></div>
+<p><code>init.sql</code> 会重建全部表并写入种子数据（脚本幂等，重复执行即清空重置）。</p>
+<h3 id="sec-7">3. 初始化 Nacos 配置中心<a class="anchor" href="#sec-7" aria-label="链接">#</a></h3>
+<p>本项目把各服务<strong>公共配置</strong>（MySQL 数据源、Redis、JWT 密钥与有效期、MyBatis 驼峰映射、<code>com.knowact</code> 日志级别）放在 Nacos 配置中心，各服务本地 <code>application.yml</code> 只保留服务私有配置（端口、服务名、Nacos 地址、限流/分页/业务参数等），通过 <code>spring.config.import</code> 引入公共配置：</p>
+<ul>
+<li>命名空间：<code>knowact</code>（Nacos 2.1.0 服务端较老，nacos-client 3.x 在默认 <code>public</code> 命名空间下读取配置不兼容，所以统一使用自定义命名空间）</li>
+<li>配置：<code>dataId=knowact-common.yaml</code>、<code>group=DEFAULT_GROUP</code>、<code>type=yaml</code></li>
+<li>配置内容源文件：<code>nacos/knowact-common.yaml</code></li>
+</ul>
+<div class="code-block"><div class="code-head"><span class="code-lang">POWERSHELL</span><button class="copy-btn" type="button">复制代码</button></div><pre><code class="hljs language-powershell"><span class="hljs-built_in">cd</span> <span class="hljs-built_in">h</span>:\Code\Java\idea2\KnowAct
+powershell <span class="hljs-literal">-ExecutionPolicy</span> Bypass <span class="hljs-operator">-File</span> scripts\init<span class="hljs-literal">-nacos-config</span>.ps1
+</code></pre></div>
+<p>脚本会自动读取根目录 <code>.env</code> 中的 <code>NACOS_USERNAME / NACOS_PASSWORD / NACOS_SERVER_ADDR</code>（也可通过参数 <code>-Nacos / -Username / -Password</code> 传入），通过 Nacos OpenAPI 完成：创建命名空间 <code>knowact</code> → 清理 <code>public</code> 与 <code>knowact</code> 中的旧配置 → 发布 <code>nacos/knowact-common.yaml</code>（同步写入 MySQL 的 <code>nacos</code> 库）。发布内容中的 MySQL / Redis 密码与 JWT 密钥均为 <code>${ENV_VAR}</code> 占位，由各服务启动时从自身环境变量解析。执行后在 Nacos 控制台切换到「KnowAct 平台」命名空间，配置列表应只有 <code>knowact-common.yaml</code> 一条。</p>
+<blockquote>
+<p>启动服务时日志出现 <code>[Nacos Config] Load config[dataId=knowact-common.yaml, group=DEFAULT_GROUP] success</code> 即表示公共配置加载成功。</p>
+</blockquote>
+<h3 id="sec-8">4. 构建并启动后端<a class="anchor" href="#sec-8" aria-label="链接">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="code-lang">POWERSHELL</span><button class="copy-btn" type="button">复制代码</button></div><pre><code class="hljs language-powershell"><span class="hljs-built_in">cd</span> <span class="hljs-built_in">h</span>:\Code\Java\idea2\KnowAct
+mvn <span class="hljs-literal">-DskipTests</span> package
+
+<span class="hljs-comment"># 方式 A：脚本后台启动（日志输出到 logs\*.log）</span>
+powershell <span class="hljs-literal">-ExecutionPolicy</span> Bypass <span class="hljs-operator">-File</span> scripts\<span class="hljs-built_in">start-all</span>.ps1
+powershell <span class="hljs-literal">-ExecutionPolicy</span> Bypass <span class="hljs-operator">-File</span> scripts\<span class="hljs-built_in">stop-all</span>.ps1
+
+<span class="hljs-comment"># 方式 B：手动逐个启动（工作目录需为项目根目录，并先加载 .env 到当前终端环境变量）</span>
+. .\scripts\load<span class="hljs-literal">-env</span>.ps1
+java <span class="hljs-literal">-Xmx256m</span> <span class="hljs-literal">-Dfile</span>.encoding=UTF<span class="hljs-literal">-8</span> <span class="hljs-literal">-jar</span> ka<span class="hljs-literal">-auth</span>\target\ka<span class="hljs-literal">-auth-1</span>.<span class="hljs-number">0.0</span>.jar
+java <span class="hljs-literal">-Xmx256m</span> <span class="hljs-literal">-Dfile</span>.encoding=UTF<span class="hljs-literal">-8</span> <span class="hljs-literal">-jar</span> ka<span class="hljs-literal">-biz</span>\target\ka<span class="hljs-literal">-biz-1</span>.<span class="hljs-number">0.0</span>.jar
+java <span class="hljs-literal">-Xmx256m</span> <span class="hljs-literal">-Dfile</span>.encoding=UTF<span class="hljs-literal">-8</span> <span class="hljs-literal">-jar</span> ka<span class="hljs-literal">-ticket</span>\target\ka<span class="hljs-literal">-ticket-1</span>.<span class="hljs-number">0.0</span>.jar
+java <span class="hljs-literal">-Xmx384m</span> <span class="hljs-literal">-Dfile</span>.encoding=UTF<span class="hljs-literal">-8</span> <span class="hljs-literal">-jar</span> ka<span class="hljs-literal">-knowledge</span>\target\ka<span class="hljs-literal">-knowledge-1</span>.<span class="hljs-number">0.0</span>.jar
+java <span class="hljs-literal">-Xmx384m</span> <span class="hljs-literal">-Dfile</span>.encoding=UTF<span class="hljs-literal">-8</span> <span class="hljs-literal">-jar</span> ka<span class="hljs-literal">-ai</span>\target\ka<span class="hljs-literal">-ai-1</span>.<span class="hljs-number">0.0</span>.jar
+java <span class="hljs-literal">-Xmx320m</span> <span class="hljs-literal">-Dfile</span>.encoding=UTF<span class="hljs-literal">-8</span> <span class="hljs-literal">-jar</span> ka<span class="hljs-literal">-eval</span>\target\ka<span class="hljs-literal">-eval-1</span>.<span class="hljs-number">0.0</span>.jar
+java <span class="hljs-literal">-Xmx256m</span> <span class="hljs-literal">-Dfile</span>.encoding=UTF<span class="hljs-literal">-8</span> <span class="hljs-literal">-jar</span> ka<span class="hljs-literal">-gateway</span>\target\ka<span class="hljs-literal">-gateway-1</span>.<span class="hljs-number">0.0</span>.jar
+</code></pre></div>
+<ul>
+<li>服务全部启动约需 15~25 秒，网关端口 <code>8080</code>。</li>
+<li><code>ka-knowledge</code> 首次启动会自动把 <code>docs/samples</code> 下的示例文档导入种子知识库（种子知识库 1 / kbId=1 导入 7 份文档，kbId=2 导入 1 份文档），日志中可见 <code>文档入库完成 docId=... chunks=...</code>。</li>
+<li>可通过 <code>knowact.demo.enabled=false</code> 关闭示例数据自动导入。</li>
+</ul>
+<h3 id="sec-9">5. 启动前端<a class="anchor" href="#sec-9" aria-label="链接">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="code-lang">POWERSHELL</span><button class="copy-btn" type="button">复制代码</button></div><pre><code class="hljs language-powershell"><span class="hljs-built_in">cd</span> <span class="hljs-built_in">h</span>:\Code\Java\idea2\KnowAct\knowact<span class="hljs-literal">-web</span>
+npm install
+npm run dev        <span class="hljs-comment"># http://127.0.0.1:5173 ，/api 代理到 http://127.0.0.1:8080</span>
+
+<span class="hljs-comment"># 生产构建</span>
+npm run build      <span class="hljs-comment"># 产物在 knowact-web/dist</span>
+</code></pre></div>
+<h3 id="sec-10">6. 演示账号（密码均为 <code>123456</code>）<a class="anchor" href="#sec-10" aria-label="链接">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>账号</th>
+<th>租户</th>
+<th>角色</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>admin</code></td>
+<td>星辰科技（租户 1）</td>
+<td>ADMIN</td>
+<td>后台管理、看评测看板、处理工单、审核待补充问答</td>
+</tr>
+<tr>
+<td><code>user1</code></td>
+<td>星辰科技</td>
+<td>USER</td>
+<td>智能问答、查订单、转人工、点赞/踩+纠错</td>
+</tr>
+<tr>
+<td><code>agent1</code></td>
+<td>星辰科技</td>
+<td>AGENT</td>
+<td>工单分配/处理/回访</td>
+</tr>
+<tr>
+<td><code>admin2</code></td>
+<td>云帆教育（租户 2）</td>
+<td>ADMIN</td>
+<td>验证多租户隔离（仅能看到云帆知识库）</td>
+</tr>
+</tbody></table></div>
+<hr>
+<h2 id="sec-11">五、功能与实现对照<a class="anchor" href="#sec-11" aria-label="链接">#</a></h2>
+<h3 id="sec-12">1. 知识库：多租户空间 → 上传 → 解析 → 切片 → 向量化 → 元数据与权限<a class="anchor" href="#sec-12" aria-label="链接">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>能力</th>
+<th>代码位置</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>知识库 CRUD、租户隔离</td>
+<td><code>ka-knowledge/.../service/KnowledgeService.java</code>、<code>KnowledgeBaseMapper.java</code></td>
+</tr>
+<tr>
+<td>上传文件（PDF/Word/Markdown/TXT，最大 30MB）</td>
+<td><code>KnowledgeController#uploadDocument</code>（<code>multipart/form-data</code>，<code>file</code> 字段）</td>
+</tr>
+<tr>
+<td>解析</td>
+<td><code>parser/DocumentParser.java</code>：PDFBox 解析 PDF、POI 解析 docx（段落 + 表格）、UTF-8 读取 md/txt</td>
+</tr>
+<tr>
+<td>切片（4 种策略）</td>
+<td><code>chunk/TextChunker.java</code>、<code>chunk/ChunkStrategy.java</code></td>
+</tr>
+<tr>
+<td>切片预览（调参对比，不影响已入库切片）</td>
+<td><code>POST /api/knowledge/chunk-preview</code>（支持按 <code>docId</code> 或直接文本 <code>text</code>）</td>
+</tr>
+<tr>
+<td>向量化</td>
+<td><code>embedding/EmbeddingService.java</code>：内置 <code>local-hash-512</code> / <code>local-hash-1024</code>，可接入 OpenAI 兼容 Embedding</td>
+</tr>
+<tr>
+<td>入库流水线与状态机</td>
+<td><code>service/IngestService.java</code>：<code>PENDING → PARSING → CHUNKING → EMBEDDING → DONE / FAILED</code>，异步执行</td>
+</tr>
+<tr>
+<td>切片与向量元数据</td>
+<td>表 <code>t_kb_chunk</code>（<code>kb_id</code>、<code>doc_id</code>、<code>tenant_id</code>、<code>chunk_index</code>、<code>embedding_model</code>、<code>dim</code>、<code>metadata</code>）</td>
+</tr>
+<tr>
+<td>示例文档自动导入</td>
+<td><code>init/DemoDataInitializer.java</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>切片策略说明</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>策略 code</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>fixed</code></td>
+<td>固定字符长度滑动窗口，带重叠</td>
+</tr>
+<tr>
+<td><code>sentence</code></td>
+<td>按 <code>。！？!?；;</code> 与换行分句，累积到大小上限，句级重叠，超长单句硬切</td>
+</tr>
+<tr>
+<td><code>recursive</code></td>
+<td>递归分隔符（<code>\n\n</code> → <code>\n</code> → <code>。</code> → <code>！</code> → <code>？</code> → <code>；</code> → <code>，</code> → 空格 → 硬切），再按大小合并并保留重叠（默认）</td>
+</tr>
+<tr>
+<td><code>qa</code></td>
+<td>按空行分块，每个问答对为一片（用于反馈沉淀的 QA 文档）</td>
+</tr>
+</tbody></table></div>
+<h3 id="sec-13">2. RAG 问答：混合检索 → 引用溯源 → SSE 流式输出<a class="anchor" href="#sec-13" aria-label="链接">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>能力</th>
+<th>代码位置</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>BM25 + 向量余弦融合</td>
+<td><code>ka-knowledge/.../retrieval/RetrievalEngine.java</code>（关键词得分 <code>bm25/(bm25+10)</code>，向量得分取余弦，<code>score = vectorWeight * vec + (1-vectorWeight) * kw</code>）</td>
+</tr>
+<tr>
+<td>中文分词</td>
+<td><code>chunk/TextTokenizer.java</code>（中文连续串切二元组、英文/数字转小写词元）</td>
+</tr>
+<tr>
+<td>运行时检索接口</td>
+<td><code>POST /internal/retrieve</code>（ka-ai 通过 Feign 调用；<code>kbIds</code> 为空表示检索租户下全部知识库）</td>
+</tr>
+<tr>
+<td>引用溯源</td>
+<td><code>ka-ai/.../service/ChatService.java</code>：检索结果编号 <code>[1]..[n]</code> 写入系统提示词，回答后按是否包含 <code>[编号]</code> 标注 <code>used</code>，随消息持久化并在 SSE <code>done</code> 事件返回</td>
+</tr>
+<tr>
+<td>SSE 流式输出</td>
+<td><code>POST /api/ai/chat/stream</code>，事件顺序：<code>meta</code> → <code>citations</code> → <code>delta*</code> → <code>done</code>（异常为 <code>error</code>），数据均为 JSON</td>
+</tr>
+<tr>
+<td>置信度评估</td>
+<td><code>service/ConfidenceEvaluator.java</code>（工具成功 0.92；有引用时 <code>0.30 + 0.62*topScore + 0.06*已引用</code>；寒暄 0.90；无依据/拒答 0.25~0.32）</td>
+</tr>
+</tbody></table></div>
+<p>SSE 事件示例（<code>delta</code> 为 JSON 对象，保证换行不丢失）：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">TEXT</span><button class="copy-btn" type="button">复制代码</button></div><pre><code class="hljs language-plaintext">event:meta
+data:{&quot;sessionId&quot;:2,&quot;userMessageId&quot;:1,&quot;title&quot;:&quot;无理由退货的期限是多久？&quot;}
+
+event:citations
+data:[{&quot;index&quot;:1,&quot;docName&quot;:&quot;售后服务政策.md&quot;,&quot;score&quot;:0.5177,&quot;vectorScore&quot;:0.1962,&quot;keywordScore&quot;:1.0,&quot;content&quot;:&quot;...&quot;}]
+
+event:delta
+data:{&quot;t&quot;:&quot;无理由退货&quot;}
+
+event:done
+data:{&quot;sessionId&quot;:2,&quot;messageId&quot;:2,&quot;confidence&quot;:0.681,&quot;needHuman&quot;:false,&quot;ticketId&quot;:null,&quot;ticketNo&quot;:null,&quot;toolCalls&quot;:[],&quot;latencyMs&quot;:1795,&quot;citations&quot;:[...]}
+</code></pre></div>
+<h3 id="sec-14">3. Agent 工具调用：Spring AI Function Calling 白名单<a class="anchor" href="#sec-14" aria-label="链接">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>工具 key</th>
+<th>说明</th>
+<th>调用链</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>query_order</code></td>
+<td>查订单（订单号如 <code>ORD20260001</code>）</td>
+<td>ka-ai → Feign → ka-biz <code>GET /internal/biz/order</code></td>
+</tr>
+<tr>
+<td><code>query_course_stock</code></td>
+<td>查课程价格/讲师/剩余名额（库存）</td>
+<td>ka-ai → Feign → ka-biz <code>GET /internal/biz/courses</code></td>
+</tr>
+<tr>
+<td><code>create_ticket</code></td>
+<td>创建人工客服工单并返回工单号</td>
+<td>ka-ai → Feign → ka-ticket <code>POST /internal/ticket/create</code>（source=<code>AGENT_TOOL</code>）</td>
+</tr>
+<tr>
+<td><code>search_knowledge</code></td>
+<td>在已选知识库中再次混合检索</td>
+<td>ka-ai → Feign → ka-knowledge <code>POST /internal/retrieve</code></td>
+</tr>
+</tbody></table></div>
+<ul>
+<li>工具实现：<code>ka-ai/.../tool/OrderTools.java</code>、<code>CourseTools.java</code>、<code>TicketTools.java</code>、<code>KnowledgeTools.java</code>（<code>@Tool</code> + <code>@ToolParam</code>）</li>
+<li>白名单控制：<code>tool/ToolRegistry.java</code> 仅向模型注册 <code>t_ai_tool</code> 中 <code>enabled=1 AND whitelisted=1</code> 的工具；在后台「工具配置」页可实时开关</li>
+<li>上下文传递：<code>ToolContext</code> 携带 <code>tenantId / userId / username / sessionId / kbIds / state</code>，不暴露给模型</li>
+<li>调用日志：<code>t_ai_tool_log</code>（工具名、入参、结果、成功标记、耗时），后台「工具配置」页可查看</li>
+</ul>
+<h3 id="sec-15">4. 会话记忆：双表 + Redis 最近 N 条<a class="anchor" href="#sec-15" aria-label="链接">#</a></h3>
+<ul>
+<li>表：<code>t_ai_session</code>（标题、用户、消息数、最近置信度）、<code>t_ai_message</code>（角色、内容、引用 JSON、工具调用 JSON、置信度、是否转人工、工单信息、耗时）</li>
+<li>缓存：<code>SessionMemoryService.java</code>，键 <code>ai:session:{sessionId}:recent</code>，Redis List 存最近 <code>recent-messages=10</code> 条消息 JSON，TTL 24 小时；未命中回源数据库并回填，每轮回答后追加并裁剪</li>
+<li>历史消息作为 <code>UserMessage / AssistantMessage</code> 列表注入 <code>ChatClient</code></li>
+</ul>
+<h3 id="sec-16">5. 人工兜底：低置信 / 转人工 + 工单状态机<a class="anchor" href="#sec-16" aria-label="链接">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="code-lang">TEXT</span><button class="copy-btn" type="button">复制代码</button></div><pre><code class="hljs language-plaintext">CREATED(待分配) --分配--&gt; ASSIGNED(已分配) --开始处理--&gt; PROCESSING(处理中) --处理完成--&gt; RESOLVED(待回访)
+RESOLVED --回访(满意)--&gt; CLOSED(已关闭)
+RESOLVED --回访(不满意)--&gt; PROCESSING(重新处理)
+</code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>场景</th>
+<th>触发方式</th>
+<th>工单来源 source</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>AI 低置信兜底</td>
+<td>回答置信度 <code>&lt; confidence-threshold</code>（默认 0.45）时自动调用 ka-ticket 建单</td>
+<td><code>AI_FALLBACK</code></td>
+</tr>
+<tr>
+<td>用户点击「转人工」</td>
+<td>智能问答页按钮 → <code>POST /api/ai/chat/transfer</code></td>
+<td><code>USER_MANUAL</code></td>
+</tr>
+<tr>
+<td>模型自主建单</td>
+<td>模型调用 <code>create_ticket</code> 工具</td>
+<td><code>AGENT_TOOL</code></td>
+</tr>
+</tbody></table></div>
+<ul>
+<li>状态机：<code>ka-ticket/.../statemachine/TicketStateMachine.java</code>、<code>TicketStatus</code>、<code>TicketAction</code>；非法流转抛出业务异常</li>
+<li>乐观更新：<code>TicketMapper</code> 更新 SQL 带 <code>status</code> 条件，防止并发状态错乱</li>
+<li>流转日志：<code>t_ticket_log</code> 记录每次动作（动作、前后状态、操作人、备注），工单详情以时间线展示</li>
+<li>接口：<code>GET /api/ticket/list|stats|{id}</code>、<code>POST /api/ticket/{id}/assign|start|resolve|follow-up</code>（仅 ADMIN / AGENT 可操作）</li>
+</ul>
+<h3 id="sec-17">6. 检索评测：Recall@K / 命中率 / 不同策略与模型对比<a class="anchor" href="#sec-17" aria-label="链接">#</a></h3>
+<ul>
+<li>种子评测集：数据集 1（关联知识库 1），共 <strong>30 条 QA</strong>（<code>t_eval_qa</code>），每条包含问题、标准答案、<code>expected_doc_names</code>（标准答案所在文档名 JSON 数组）、<code>expected_keywords</code>（答案关键词 JSON 数组）</li>
+<li>评测执行流程（<code>ka-eval/.../service/EvalService.java</code>）：<ol>
+<li>调用 ka-knowledge <code>POST /internal/eval/build-index</code>：按指定的「分块策略 + 分块大小 + 重叠 + Embedding 模型」，基于文档全文在内存中临时重建索引（不修改已入库切片），返回 <code>indexKey / chunkCount</code></li>
+<li>逐题调用 <code>POST /internal/eval/search</code> 取 TopK 结果并计时</li>
+<li>计算指标并保存 <code>t_eval_run</code>（含逐题明细 JSON）</li>
+</ol>
+</li>
+<li>指标定义：</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Recall@K</td>
+<td>TopK 结果中至少有一条来自 <code>expected_doc_names</code> 的题目占比（无标准文档时退化为命中任一 <code>expected_keywords</code>）</td>
+</tr>
+<tr>
+<td>命中率@1</td>
+<td>Top1 结果为相关片段的题目占比</td>
+</tr>
+<tr>
+<td>MRR</td>
+<td>首个相关片段排名的倒数均值</td>
+</tr>
+<tr>
+<td>关键词命中率</td>
+<td>TopK 结果内容中至少包含一个 <code>expected_keywords</code> 的题目占比</td>
+</tr>
+<tr>
+<td>平均耗时</td>
+<td>单题检索平均耗时（ms，含一次性索引构建之外的查询调用）</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li>内置对比实测（30 题，TopK=5，hybrid 0.6）：</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>配置</th>
+<th>切片数</th>
+<th>Recall@5</th>
+<th>命中率@1</th>
+<th>MRR</th>
+<th>关键词命中率</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>local-hash-512</code> / recursive 500/80</td>
+<td>10</td>
+<td>100%</td>
+<td>100%</td>
+<td>100%</td>
+<td>100%</td>
+</tr>
+<tr>
+<td><code>local-hash-1024</code> / recursive 500/80</td>
+<td>10</td>
+<td>100%</td>
+<td>100%</td>
+<td>100%</td>
+<td>100%</td>
+</tr>
+<tr>
+<td><code>local-hash-512</code> / sentence 200/20</td>
+<td>22</td>
+<td>100%</td>
+<td>100%</td>
+<td>100%</td>
+<td>100%</td>
+</tr>
+<tr>
+<td><code>local-hash-512</code> / fixed 150/0</td>
+<td>28</td>
+<td>100%</td>
+<td>96.67%</td>
+<td>98.33%</td>
+<td>96.67%</td>
+</tr>
+</tbody></table></div>
+<h3 id="sec-18">7. 反馈闭环<a class="anchor" href="#sec-18" aria-label="链接">#</a></h3>
+<div class="code-block"><div class="code-head"><span class="code-lang">TEXT</span><button class="copy-btn" type="button">复制代码</button></div><pre><code class="hljs language-plaintext">用户「赞 / 踩 + 纠错标注」
+   └─&gt; t_feedback（ka-eval POST /api/eval/feedback，自动从 ka-ai 补齐问题/原回答）
+          ├─ 忽略 -&gt; status=IGNORED
+          └─ 沉淀为待补充问答 -&gt; t_pending_qa(status=PENDING)，反馈 status=PROMOTED
+                 ├─ 驳回 -&gt; status=REJECTED
+                 └─ 审核通过并选择知识库 -&gt; ka-knowledge POST /internal/kb/qa-doc
+                        -&gt; 生成 fileType=qa 的文档（内容「问题：...\n答案：...」，qa 策略切片）
+                        -&gt; 向量化入库，t_pending_qa status=CONVERTED 并记录 converted_doc_id
+</code></pre></div>
+<ul>
+<li>前端：智能问答页对每条助手消息提供 👍 赞 / 👎 踩（踩可填写原因、补充说明、正确回答）；「反馈闭环」页完成沉淀、编辑、审核入库。</li>
+</ul>
+<h3 id="sec-19">8. Vue3 管理后台<a class="anchor" href="#sec-19" aria-label="链接">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>页面</th>
+<th>路由</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>登录 / 注册</td>
+<td><code>/login</code></td>
+<td>登录、注册（留空租户代码自动创建新租户，填 <code>XC</code>/<code>YF</code> 加入已有租户）</td>
+</tr>
+<tr>
+<td>评测看板</td>
+<td><code>/dashboard</code></td>
+<td>8 个汇总卡片 + 5 个 ECharts 图表（最近评测指标、Embedding 模型对比、分块策略对比、反馈趋势、待补充问答状态）</td>
+</tr>
+<tr>
+<td>智能问答</td>
+<td><code>/chat</code></td>
+<td>选择知识库、Function Calling 开关、SSE 逐字回答、引用来源折叠展示、工具调用标签、置信度/耗时/工单标签、赞踩纠错、转人工、历史会话切换</td>
+</tr>
+<tr>
+<td>知识库管理</td>
+<td><code>/knowledge</code></td>
+<td>知识库增删改、文档上传/新建文本/重建索引/删除/轮询状态、切片预览弹窗（已入库切片 + 模拟切片调参对比）</td>
+</tr>
+<tr>
+<td>工具配置</td>
+<td><code>/tools</code></td>
+<td>4 个 Function Calling 工具的启用/白名单开关、工具调用日志分页表</td>
+</tr>
+<tr>
+<td>会话监控</td>
+<td><code>/sessions</code></td>
+<td>AI 统计卡片、会话列表（搜索/分页）、会话详情抽屉（消息、引用、工具调用、置信度、工单号）</td>
+</tr>
+<tr>
+<td>工单管理</td>
+<td><code>/tickets</code></td>
+<td>状态统计、工单筛选、分配/开始处理/处理完成/回访操作、详情抽屉（流转时间线）</td>
+</tr>
+<tr>
+<td>检索评测</td>
+<td><code>/eval</code></td>
+<td>数据集管理、QA 题目增删改、新建评测运行（模型/策略/大小/重叠/TopK/模式/权重）、运行记录表、勾选对比柱状图、逐题明细抽屉</td>
+</tr>
+<tr>
+<td>反馈闭环</td>
+<td><code>/feedback</code></td>
+<td>用户反馈列表（类型/状态筛选、沉淀/忽略）、待补充问答列表（编辑、通过并入库、驳回）</td>
+</tr>
+</tbody></table></div>
+<hr>
+<h2 id="sec-20">六、数据库表一览（<code>sql/init.sql</code>）<a class="anchor" href="#sec-20" aria-label="链接">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>表</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>t_tenant</code> / <code>t_user</code></td>
+<td>租户、用户（角色 ADMIN / AGENT / USER，BCrypt 密码）</td>
+</tr>
+<tr>
+<td><code>t_knowledge_base</code></td>
+<td>知识库（租户、默认 Embedding 模型、默认切片策略/大小/重叠、文档与切片计数）</td>
+</tr>
+<tr>
+<td><code>t_kb_document</code></td>
+<td>文档（类型、路径、解析全文 <code>content</code>、状态、错误信息、字符数、切片数）</td>
+</tr>
+<tr>
+<td><code>t_kb_chunk</code></td>
+<td>知识切片（内容、向量 JSON、模型、维度、元数据 JSON）</td>
+</tr>
+<tr>
+<td><code>t_ai_session</code> / <code>t_ai_message</code></td>
+<td>AI 会话、消息（引用/工具调用 JSON、置信度、need_human、工单信息、耗时）</td>
+</tr>
+<tr>
+<td><code>t_ai_tool</code> / <code>t_ai_tool_log</code></td>
+<td>工具白名单配置、工具调用日志</td>
+</tr>
+<tr>
+<td><code>t_biz_order</code> / <code>t_biz_course</code></td>
+<td>模拟订单、课程库存</td>
+</tr>
+<tr>
+<td><code>t_ticket</code> / <code>t_ticket_log</code></td>
+<td>工单、工单流转日志</td>
+</tr>
+<tr>
+<td><code>t_eval_dataset</code> / <code>t_eval_qa</code></td>
+<td>评测数据集、评测题目（标准文档名、关键词）</td>
+</tr>
+<tr>
+<td><code>t_eval_run</code></td>
+<td>评测运行记录（配置、指标、逐题明细 JSON）</td>
+</tr>
+<tr>
+<td><code>t_feedback</code></td>
+<td>用户反馈（赞/踩、原因、补充说明、纠错答案、问题/回答快照、状态）</td>
+</tr>
+<tr>
+<td><code>t_pending_qa</code></td>
+<td>待补充问答（问题、答案、来源反馈、状态、入库文档 ID）</td>
+</tr>
+</tbody></table></div>
+<hr>
+<h2 id="sec-21">七、配置说明<a class="anchor" href="#sec-21" aria-label="链接">#</a></h2>
+<h3 id="sec-22">Nacos 配置中心（公共配置）<a class="anchor" href="#sec-22" aria-label="链接">#</a></h3>
+<p>各服务（ka-gateway / ka-auth / ka-biz / ka-ticket / ka-knowledge / ka-ai / ka-eval）通过 <code>ka-common</code> 引入 <code>spring-cloud-starter-alibaba-nacos-config</code>，在各自 <code>application.yml</code> 中统一配置：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">YAML</span><button class="copy-btn" type="button">复制代码</button></div><pre><code class="hljs language-yaml"><span class="hljs-attr">spring:</span>
+  <span class="hljs-attr">config:</span>
+    <span class="hljs-comment"># 从 Nacos 配置中心加载公共配置</span>
+    <span class="hljs-attr">import:</span> <span class="hljs-string">&quot;nacos:knowact-common.yaml?group=DEFAULT_GROUP&amp;refreshEnabled=true&quot;</span>
+  <span class="hljs-attr">cloud:</span>
+    <span class="hljs-attr">nacos:</span>
+      <span class="hljs-attr">config:</span>
+        <span class="hljs-attr">server-addr:</span> <span class="hljs-string">${NACOS_SERVER_ADDR:127.0.0.1:8848}</span>
+        <span class="hljs-attr">username:</span> <span class="hljs-string">${NACOS_USERNAME}</span>
+        <span class="hljs-attr">password:</span> <span class="hljs-string">${NACOS_PASSWORD}</span>
+        <span class="hljs-attr">group:</span> <span class="hljs-string">DEFAULT_GROUP</span>
+        <span class="hljs-attr">namespace:</span> <span class="hljs-string">knowact</span>
+        <span class="hljs-attr">file-extension:</span> <span class="hljs-string">yaml</span>
+      <span class="hljs-attr">discovery:</span>
+        <span class="hljs-attr">server-addr:</span> <span class="hljs-string">${NACOS_SERVER_ADDR:127.0.0.1:8848}</span>
+        <span class="hljs-attr">username:</span> <span class="hljs-string">${NACOS_USERNAME}</span>
+        <span class="hljs-attr">password:</span> <span class="hljs-string">${NACOS_PASSWORD}</span>
+        <span class="hljs-attr">ip:</span> <span class="hljs-number">127.0</span><span class="hljs-number">.0</span><span class="hljs-number">.1</span>
+</code></pre></div>
+<p>公共配置 <code>nacos/knowact-common.yaml</code>（Nacos 中 <code>namespace=knowact</code>、<code>dataId=knowact-common.yaml</code>、<code>group=DEFAULT_GROUP</code>）内容：</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>配置项</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>spring.datasource.*</code></td>
+<td>MySQL 连接：<code>jdbc:mysql://${KNOWACT_DB_HOST:127.0.0.1}:${KNOWACT_DB_PORT:3306}/${KNOWACT_DB_NAME:knowact}</code>，用户名 <code>${KNOWACT_DB_USERNAME:root}</code>，密码 <code>${KNOWACT_DB_PASSWORD}</code>（必填）</td>
+</tr>
+<tr>
+<td><code>spring.data.redis.*</code></td>
+<td>Redis 连接：host / port 可用 <code>${KNOWACT_REDIS_HOST:127.0.0.1}</code> / <code>${KNOWACT_REDIS_PORT:6379}</code> 覆盖，密码 <code>${KNOWACT_REDIS_PASSWORD}</code>（必填）；ka-ai 会话上下文缓存使用</td>
+</tr>
+<tr>
+<td><code>knowact.jwt.secret / expire-hours</code></td>
+<td>网关与各服务共享的 JWT 密钥 <code>${KNOWACT_JWT_SECRET}</code>（必填）与有效期 <code>${KNOWACT_JWT_EXPIRE_HOURS:168}</code></td>
+</tr>
+<tr>
+<td><code>mybatis.configuration.map-underscore-to-camel-case</code></td>
+<td>下划线转驼峰</td>
+</tr>
+<tr>
+<td><code>logging.level.com.knowact</code></td>
+<td>业务日志级别</td>
+</tr>
+</tbody></table></div>
+<p>各服务本地 <code>application.yml</code> 只保留<strong>私有配置</strong>：<code>server.port</code>、<code>spring.application.name</code>、<code>spring.config.import</code> 与 Nacos 地址、服务专属参数（<code>ka-ai</code> 的 <code>spring.ai.*</code> / <code>knowact.rag.*</code> / OpenFeign 超时，<code>ka-knowledge</code> 的 <code>spring.servlet.multipart</code> / <code>knowact.upload-dir</code> / <code>knowact.demo.*</code> / <code>knowact.embedding.*</code>，<code>ka-gateway</code> 的路由等）。</p>
+<ul>
+<li>修改公共配置：直接改 <code>nacos/knowact-common.yaml</code> 后执行 <code>scripts/init-nacos-config.ps1</code>，或在 Nacos 控制台 <code>knowact</code> 命名空间中在线编辑并发布（<code>@Value</code> 注入的 Bean 如需热更新可自行加 <code>@RefreshScope</code>）。</li>
+<li>Nacos 数据库（MySQL <code>nacos</code> 库）：<code>tenant_info</code> 仅保留 <code>knowact</code> 命名空间；<code>config_info</code> 仅保留 <code>knowact-common.yaml</code> 一条配置；旧项目的 <code>cart-service.yaml</code>、<code>shared-*.yaml</code> 等配置及其历史记录已清理。</li>
+</ul>
+<h3 id="sec-23">环境变量（根目录 <code>.env</code>，模板见 <code>.env.example</code>）<a class="anchor" href="#sec-23" aria-label="链接">#</a></h3>
+<p>所有密码、密钥只通过环境变量提供，<code>.env</code> 已被 <code>.gitignore</code> 忽略。<code>scripts/start-all.ps1</code> 和 <code>scripts/init-nacos-config.ps1</code> 启动时会自动加载根目录 <code>.env</code>（已存在的系统环境变量优先级更高）；手动启动 Java 前，在终端执行 <code>. .\scripts\load-env.ps1</code> 即可加载。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>变量</th>
+<th>是否必填 / 默认值</th>
+<th>使用方</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>NACOS_SERVER_ADDR</code></td>
+<td>默认 <code>127.0.0.1:8848</code></td>
+<td>全部服务</td>
+<td>Nacos 地址（注册发现 + 配置中心）</td>
+</tr>
+<tr>
+<td><code>NACOS_USERNAME</code> / <code>NACOS_PASSWORD</code></td>
+<td>必填</td>
+<td>全部服务 + <code>init-nacos-config.ps1</code></td>
+<td>Nacos 登录账号与密码</td>
+</tr>
+<tr>
+<td><code>KNOWACT_DB_HOST</code> / <code>KNOWACT_DB_PORT</code> / <code>KNOWACT_DB_NAME</code></td>
+<td>默认 <code>127.0.0.1</code> / <code>3306</code> / <code>knowact</code></td>
+<td>依赖 MySQL 的服务</td>
+<td>数据库地址、端口、库名</td>
+</tr>
+<tr>
+<td><code>KNOWACT_DB_USERNAME</code></td>
+<td>默认 <code>root</code></td>
+<td>依赖 MySQL 的服务</td>
+<td>MySQL 用户名</td>
+</tr>
+<tr>
+<td><code>KNOWACT_DB_PASSWORD</code></td>
+<td>必填</td>
+<td>依赖 MySQL 的服务</td>
+<td>MySQL 密码</td>
+</tr>
+<tr>
+<td><code>KNOWACT_REDIS_HOST</code> / <code>KNOWACT_REDIS_PORT</code></td>
+<td>默认 <code>127.0.0.1</code> / <code>6379</code></td>
+<td>ka-ai（其余服务仅占位）</td>
+<td>Redis 地址、端口</td>
+</tr>
+<tr>
+<td><code>KNOWACT_REDIS_PASSWORD</code></td>
+<td>必填</td>
+<td>ka-ai</td>
+<td>Redis 密码</td>
+</tr>
+<tr>
+<td><code>KNOWACT_JWT_SECRET</code></td>
+<td>必填（建议 ≥32 位随机串）</td>
+<td>全部服务</td>
+<td>网关与各服务共享的 JWT 签名密钥，必须一致</td>
+</tr>
+<tr>
+<td><code>KNOWACT_JWT_EXPIRE_HOURS</code></td>
+<td>默认 <code>168</code></td>
+<td>ka-auth（网关验签不校验时长）</td>
+<td>Token 有效期（小时）</td>
+</tr>
+<tr>
+<td><code>DEEPSEEK_API_KEY</code></td>
+<td>必填（AI 问答功能）</td>
+<td>ka-ai</td>
+<td>DeepSeek API Key</td>
+</tr>
+<tr>
+<td><code>LLM_BASE_URL</code> / <code>LLM_MODEL</code></td>
+<td>默认 <code>https://api.deepseek.com</code> / <code>deepseek-chat</code></td>
+<td>ka-ai</td>
+<td>OpenAI 兼容接口地址（Spring AI 默认追加 <code>/v1/chat/completions</code>）与对话模型</td>
+</tr>
+<tr>
+<td><code>EMBEDDING_MODEL</code> / <code>EMBEDDING_BASE_URL</code> / <code>EMBEDDING_API_KEY</code></td>
+<td>默认空（仅用本地哈希向量）</td>
+<td>ka-knowledge</td>
+<td>可选：OpenAI 兼容 Embedding 模型配置</td>
+</tr>
+</tbody></table></div>
+<blockquote>
+<p>仅演示账号（<code>admin / agent1 / agent2 / user1 / admin2 / user2</code>，密码 <code>123456</code>）与前端登录页预填密码属于课程演示数据，不属于运行环境密钥。</p>
+</blockquote>
+<h3 id="sec-24">可调参数<a class="anchor" href="#sec-24" aria-label="链接">#</a></h3>
+<p><code>ka-ai/src/main/resources/application.yml</code>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">YAML</span><button class="copy-btn" type="button">复制代码</button></div><pre><code class="hljs language-yaml"><span class="hljs-attr">knowact:</span>
+  <span class="hljs-attr">rag:</span>
+    <span class="hljs-attr">top-k:</span> <span class="hljs-number">5</span>                    <span class="hljs-comment"># 检索片段数</span>
+    <span class="hljs-attr">min-score:</span> <span class="hljs-number">0.16</span>             <span class="hljs-comment"># 检索最低综合得分阈值</span>
+    <span class="hljs-attr">vector-weight:</span> <span class="hljs-number">0.6</span>          <span class="hljs-comment"># hybrid 模式下向量权重</span>
+    <span class="hljs-attr">confidence-threshold:</span> <span class="hljs-number">0.45</span>  <span class="hljs-comment"># 低于该置信度自动生成人工工单</span>
+    <span class="hljs-attr">recent-messages:</span> <span class="hljs-number">10</span>         <span class="hljs-comment"># Redis 缓存最近上下文条数</span>
+    <span class="hljs-attr">recent-ttl-hours:</span> <span class="hljs-number">24</span>
+</code></pre></div>
+<p><code>ka-knowledge/src/main/resources/application.yml</code>：</p>
+<div class="code-block"><div class="code-head"><span class="code-lang">YAML</span><button class="copy-btn" type="button">复制代码</button></div><pre><code class="hljs language-yaml"><span class="hljs-attr">knowact:</span>
+  <span class="hljs-attr">upload-dir:</span> <span class="hljs-string">./data/uploads</span>    <span class="hljs-comment"># 上传文件保存目录</span>
+  <span class="hljs-attr">demo:</span>
+    <span class="hljs-attr">enabled:</span> <span class="hljs-literal">true</span>               <span class="hljs-comment"># 是否自动导入 docs/samples 示例文档</span>
+  <span class="hljs-attr">demo-dir:</span> <span class="hljs-string">docs/samples</span>
+  <span class="hljs-attr">embedding:</span>
+    <span class="hljs-attr">openai:</span>                     <span class="hljs-comment"># 可选：接入 OpenAI 兼容 Embedding（如通义 text-embedding-v3、BGE-M3）</span>
+      <span class="hljs-attr">name:</span> <span class="hljs-string">${EMBEDDING_MODEL:}</span>
+      <span class="hljs-attr">base-url:</span> <span class="hljs-string">${EMBEDDING_BASE_URL:}</span>
+      <span class="hljs-attr">api-key:</span> <span class="hljs-string">${EMBEDDING_API_KEY:}</span>
+</code></pre></div>
+<blockquote>
+<p>配置好 <code>EMBEDDING_*</code> 后，知识库与评测的模型下拉框会多出该模型，可在评测中与 <code>local-hash-512</code> / <code>local-hash-1024</code> 对比效果。
+注意：<code>local-hash-*</code> 为本地哈希向量（字符二元组哈希 + L2 归一化），离线可用，语义泛化能力弱于真实 Embedding 模型；生产建议接入真实 Embedding 服务。</p>
+</blockquote>
+<hr>
+<h2 id="sec-25">八、完整接口文档<a class="anchor" href="#sec-25" aria-label="链接">#</a></h2>
+<h3 id="sec-26">8.1 通用约定<a class="anchor" href="#sec-26" aria-label="链接">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>网关地址</td>
+<td><code>http://127.0.0.1:8080</code>（前端通过 Vite 代理 <code>/api</code> 访问）</td>
+</tr>
+<tr>
+<td>鉴权方式</td>
+<td>除白名单外，所有 <code>/api/**</code> 请求必须携带请求头 <code>Authorization: Bearer &lt;JWT&gt;</code>；令牌由登录/注册接口返回，有效期 7 天</td>
+</tr>
+<tr>
+<td>网关白名单</td>
+<td><code>GET /api/auth/health</code>、<code>POST /api/auth/login</code>、<code>POST /api/auth/register</code>（以及 <code>OPTIONS</code> 预检请求）</td>
+</tr>
+<tr>
+<td>鉴权透传</td>
+<td>网关校验 JWT 后清理客户端伪造头，并向下游注入 <code>X-User-Id</code>、<code>X-Tenant-Id</code>、<code>X-Username</code>、<code>X-Role</code>；下游据此做租户隔离</td>
+</tr>
+<tr>
+<td>登出/失效</td>
+<td>无状态 JWT，前端删除本地 token 即可；token 无效或过期时网关直接返回 HTTP <code>401</code> 及 <code>{&quot;code&quot;:401,&quot;message&quot;:&quot;登录已过期，请重新登录&quot;}</code></td>
+</tr>
+<tr>
+<td>统一响应</td>
+<td><code>{&quot;code&quot;: 200, &quot;message&quot;: &quot;success&quot;, &quot;data&quot;: ...}</code>；业务失败为 <code>{&quot;code&quot;: 400/403/404/500, &quot;message&quot;: &quot;原因&quot;, &quot;data&quot;: null}</code>（HTTP 状态仍为 200，网关鉴权失败为 HTTP 401）</td>
+</tr>
+<tr>
+<td>分页约定</td>
+<td>请求参数 <code>page</code>（默认 1）、<code>size</code>（默认 10）；返回 <code>PageResult</code>：<code>{&quot;total&quot;: 100, &quot;list&quot;: [...]}</code></td>
+</tr>
+<tr>
+<td>内部接口</td>
+<td><code>/internal/**</code> 不经过网关路由，仅供微服务间 OpenFeign 调用，直接访问各服务端口（如 <code>http://127.0.0.1:9001/internal/...</code>）</td>
+</tr>
+<tr>
+<td>角色</td>
+<td><code>ADMIN</code> 管理员、<code>AGENT</code> 客服、<code>USER</code> 普通用户（会话/工单中 USER 仅能看到自己的数据，ADMIN/AGENT 可见同租户全部数据）</td>
+</tr>
+<tr>
+<td>知识库文档状态</td>
+<td><code>PENDING</code> 排队中 / <code>PARSING</code> 解析中 / <code>CHUNKING</code> 切片中 / <code>EMBEDDING</code> 向量化中 / <code>DONE</code> 已完成 / <code>FAILED</code> 失败</td>
+</tr>
+</tbody></table></div>
+<p><strong>服务端口与路由前缀</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>服务</th>
+<th>端口</th>
+<th>网关路由前缀</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ka-gateway</td>
+<td>8080</td>
+<td>—</td>
+<td>统一入口、JWT 鉴权、路由转发</td>
+</tr>
+<tr>
+<td>ka-auth</td>
+<td>9000</td>
+<td><code>/api/auth/**</code></td>
+<td>登录注册、租户与成员</td>
+</tr>
+<tr>
+<td>ka-knowledge</td>
+<td>9001</td>
+<td><code>/api/knowledge/**</code></td>
+<td>知识库、文档、切片、检索</td>
+</tr>
+<tr>
+<td>ka-ai</td>
+<td>9002</td>
+<td><code>/api/ai/**</code></td>
+<td>SSE 问答、会话、工具、转人工</td>
+</tr>
+<tr>
+<td>ka-ticket</td>
+<td>9003</td>
+<td><code>/api/ticket/**</code></td>
+<td>工单状态机</td>
+</tr>
+<tr>
+<td>ka-eval</td>
+<td>9004</td>
+<td><code>/api/eval/**</code></td>
+<td>评测、反馈、待补充问答、看板</td>
+</tr>
+<tr>
+<td>ka-biz</td>
+<td>9005</td>
+<td><code>/api/biz/**</code></td>
+<td>模拟订单与课程数据</td>
+</tr>
+</tbody></table></div>
+<hr>
+<h3 id="sec-27">8.2 认证服务 ka-auth（5 个接口）<a class="anchor" href="#sec-27" aria-label="链接">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>鉴权</th>
+<th>请求参数 / 请求体</th>
+<th>返回 <code>data</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>GET</td>
+<td><code>/api/auth/health</code></td>
+<td>公开</td>
+<td>无</td>
+<td><code>{&quot;service&quot;:&quot;ka-auth&quot;,&quot;status&quot;:&quot;UP&quot;}</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/auth/login</code></td>
+<td>公开</td>
+<td><code>{&quot;username&quot;:&quot;admin&quot;,&quot;password&quot;:&quot;123456&quot;}</code></td>
+<td><code>AuthResponse</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/auth/register</code></td>
+<td>公开</td>
+<td><code>{&quot;username&quot;:&quot;tom&quot;,&quot;password&quot;:&quot;123456&quot;,&quot;nickname&quot;:&quot;汤姆&quot;,&quot;tenantCode&quot;:&quot;XC&quot;,&quot;tenantName&quot;:&quot;&quot;}</code></td>
+<td><code>AuthResponse</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/auth/me</code></td>
+<td>登录</td>
+<td>无</td>
+<td><code>UserVO</code> 当前登录用户</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/auth/users</code></td>
+<td>登录</td>
+<td>无</td>
+<td><code>List&lt;UserVO&gt;</code> 当前租户全部成员（用于工单分配）</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li><code>username</code> 至少 3 个字符、全局唯一；<code>password</code> 至少 6 位（BCrypt 存储）。</li>
+<li><code>register</code> 时 <code>tenantCode</code> 填已有租户代码（种子数据：<code>XC</code> 星辰科技、<code>YF</code> 云帆教育）则加入该租户且角色为 <code>USER</code>；留空则自动创建新租户，注册人为 <code>ADMIN</code>。</li>
+<li><code>AuthResponse</code>：<code>{&quot;token&quot;:&quot;eyJ...&quot;,&quot;user&quot;: UserVO}</code></li>
+<li><code>UserVO</code>：<code>{&quot;id&quot;:1,&quot;username&quot;:&quot;admin&quot;,&quot;nickname&quot;:&quot;管理员&quot;,&quot;role&quot;:&quot;ADMIN&quot;,&quot;tenantId&quot;:1,&quot;tenantName&quot;:&quot;星辰科技&quot;}</code></li>
+</ul>
+<hr>
+<h3 id="sec-28">8.3 知识库服务 ka-knowledge（13 个对外接口 + 5 个内部接口）<a class="anchor" href="#sec-28" aria-label="链接">#</a></h3>
+<h4>对外接口（<code>/api/knowledge</code>）</h4>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>请求参数 / 请求体</th>
+<th>返回 <code>data</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>GET</td>
+<td><code>/api/knowledge/bases</code></td>
+<td>无</td>
+<td><code>List&lt;KnowledgeBase&gt;</code> 当前租户知识库列表</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/knowledge/bases/{id}</code></td>
+<td>路径参数 <code>id</code></td>
+<td><code>KnowledgeBase</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/knowledge/bases</code></td>
+<td><code>KbSaveRequest</code>（<code>name</code> 必填）</td>
+<td>新建的 <code>KnowledgeBase</code></td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/api/knowledge/bases/{id}</code></td>
+<td><code>KbSaveRequest</code>（为空的字段保留原值）</td>
+<td>更新后的 <code>KnowledgeBase</code></td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/knowledge/bases/{id}</code></td>
+<td>路径参数 <code>id</code></td>
+<td><code>null</code>（级联删除该库下全部文档与切片）</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/knowledge/bases/{kbId}/documents</code></td>
+<td>路径参数 <code>kbId</code></td>
+<td><code>List&lt;KbDocument&gt;</code>（不含 <code>content</code> 全文）</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/knowledge/bases/{kbId}/documents</code></td>
+<td><code>multipart/form-data</code>，字段 <code>file</code>（pdf / docx / md / txt / markdown，≤30MB）</td>
+<td>新建的 <code>KbDocument</code>（<code>status=PENDING</code>，异步入库）</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/knowledge/bases/{kbId}/documents/text</code></td>
+<td><code>{&quot;name&quot;:&quot;补充说明.md&quot;,&quot;content&quot;:&quot;...&quot;,&quot;strategy&quot;:&quot;recursive&quot;,&quot;chunkSize&quot;:500,&quot;chunkOverlap&quot;:80}</code>（<code>content</code> 必填，后三个可选）</td>
+<td>新建的 <code>KbDocument</code>（异步入库）</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/knowledge/documents/{id}</code></td>
+<td>路径参数 <code>id</code></td>
+<td><code>null</code>（同时删除其切片并刷新知识库统计）</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/knowledge/documents/{id}/reindex</code></td>
+<td>路径参数 <code>id</code>（处理中的文档不允许重建）</td>
+<td><code>KbDocument</code>（状态重置为 <code>PENDING</code> 后异步重建）</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/knowledge/documents/{id}/chunks</code></td>
+<td>路径参数 <code>id</code></td>
+<td><code>DocumentChunksVO</code>：<code>{doc: KbDocument, chunks: List&lt;KbChunk&gt;}</code>（不返回向量数组）</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/knowledge/chunk-preview</code></td>
+<td><code>ChunkPreviewRequest</code>（<code>text</code> 与 <code>docId</code> 二选一；<code>strategy</code> 默认 <code>recursive</code>，<code>chunkSize</code> 默认 500，<code>chunkOverlap</code> 默认 80）</td>
+<td><code>PreviewResult</code>（模拟切片，不影响已入库数据）</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/knowledge/embedding-models</code></td>
+<td>无</td>
+<td><code>List&lt;{name, provider, dim, description}&gt;</code> 可用 Embedding 模型</td>
+</tr>
+</tbody></table></div>
+<p><strong>核心数据结构</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">JSONC</span><button class="copy-btn" type="button">复制代码</button></div><pre><code class="hljs language-json"><span class="hljs-comment">// KbSaveRequest</span>
+<span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;产品与课程知识库&quot;</span><span class="hljs-punctuation">,</span>          <span class="hljs-comment">// 必填</span>
+  <span class="hljs-attr">&quot;description&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;描述&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;embeddingModel&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;local-hash-512&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-comment">// 默认 local-hash-512；可选 local-hash-1024 或已配置的外部模型</span>
+  <span class="hljs-attr">&quot;chunkStrategy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;recursive&quot;</span><span class="hljs-punctuation">,</span>       <span class="hljs-comment">// fixed / sentence / recursive / qa，默认 recursive</span>
+  <span class="hljs-attr">&quot;chunkSize&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">500</span><span class="hljs-punctuation">,</span>                   <span class="hljs-comment">// 50 ~ 4000</span>
+  <span class="hljs-attr">&quot;chunkOverlap&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">80</span>                  <span class="hljs-comment">// 0 ~ chunkSize-1</span>
+<span class="hljs-punctuation">}</span>
+
+<span class="hljs-comment">// KnowledgeBase</span>
+<span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;tenantId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;产品与课程知识库&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;description&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;embeddingModel&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;local-hash-512&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;chunkStrategy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;recursive&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;chunkSize&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">500</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;chunkOverlap&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">80</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;docCount&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">8</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;chunkCount&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">11</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;createdBy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;createdAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;2026-12-26T12:38:30&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;updatedAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;2026-12-26T12:38:30&quot;</span>
+<span class="hljs-punctuation">}</span>
+
+<span class="hljs-comment">// KbDocument（查询接口不返回 content 全文；content 存于数据库供重切片/评测）</span>
+<span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;kbId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;tenantId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;售后服务政策.md&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;fileType&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;md&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;filePath&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;fileSize&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1309</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;strategy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;chunkSize&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;chunkOverlap&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;DONE&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;errorMsg&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;charCount&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">544</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;chunkCount&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;createdBy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;createdAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;updatedAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span>
+<span class="hljs-punctuation">}</span>
+
+<span class="hljs-comment">// KbChunk</span>
+<span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">6</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;kbId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;docId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;tenantId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;chunkIndex&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;content&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;# 售后服务政策 ...&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;charCount&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">468</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;embeddingModel&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;local-hash-512&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;dim&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">512</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;metadata&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;{\&quot;docName\&quot;:\&quot;售后服务政策.md\&quot;,\&quot;fileType\&quot;:\&quot;md\&quot;,\&quot;strategy\&quot;:\&quot;recursive\&quot;}&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;createdAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span>
+<span class="hljs-punctuation">}</span>
+
+<span class="hljs-comment">// PreviewResult</span>
+<span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;strategy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;sentence&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;chunkSize&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">200</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;chunkOverlap&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">20</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;chunkCount&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;avgChars&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">110</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;maxChars&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">196</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;minChars&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">42</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;totalChars&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">548</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;chunks&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;index&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;content&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;charCount&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">196</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span>
+</code></pre></div>
+<h4>内部接口（不经网关，供 ka-ai / ka-eval 通过 OpenFeign 调用）</h4>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>请求体 / 参数</th>
+<th>返回 <code>data</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>POST</td>
+<td><code>/internal/retrieve</code></td>
+<td><code>RetrieveRequest</code>：<code>tenantId</code><em>、<code>kbIds</code>（空/缺省=租户下全部知识库）、<code>query</code></em>、<code>topK</code>=5、<code>mode</code>=<code>hybrid</code>（<code>hybrid</code>/<code>vector</code>/<code>keyword</code>）、<code>vectorWeight</code>=0.6、<code>minScore</code>=0</td>
+<td><code>List&lt;RetrievedChunk&gt;</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/internal/eval/build-index</code></td>
+<td><code>{&quot;tenantId&quot;:1,&quot;kbId&quot;:1,&quot;embeddingModel&quot;:&quot;local-hash-512&quot;,&quot;chunkStrategy&quot;:&quot;fixed&quot;,&quot;chunkSize&quot;:150,&quot;chunkOverlap&quot;:0}</code></td>
+<td><code>{&quot;indexKey&quot;:&quot;a1b2c3d4e5f6&quot;,&quot;chunkCount&quot;:28,&quot;dim&quot;:512,&quot;embeddingModel&quot;:&quot;local-hash-512&quot;,&quot;chunkStrategy&quot;:&quot;fixed&quot;,&quot;chunkSize&quot;:150,&quot;chunkOverlap&quot;:0}</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/internal/eval/search</code></td>
+<td><code>{&quot;indexKey&quot;:&quot;a1b2c3d4e5f6&quot;,&quot;query&quot;:&quot;问题&quot;,&quot;topK&quot;:5,&quot;mode&quot;:&quot;hybrid&quot;,&quot;vectorWeight&quot;:0.6}</code></td>
+<td><code>List&lt;RetrievedChunk&gt;</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/internal/embedding-models</code></td>
+<td>无</td>
+<td>同对外 <code>/api/knowledge/embedding-models</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/internal/kb/qa-doc</code></td>
+<td><code>{&quot;tenantId&quot;:1,&quot;kbId&quot;:1,&quot;question&quot;:&quot;问题&quot;,&quot;answer&quot;:&quot;答案&quot;,&quot;title&quot;:&quot;可选文档名&quot;}</code></td>
+<td><code>{&quot;docId&quot;:9,&quot;docName&quot;:&quot;问题.md&quot;,&quot;status&quot;:&quot;DONE&quot;,&quot;chunkCount&quot;:1}</code></td>
+</tr>
+</tbody></table></div>
+<ul>
+<li><code>RetrievedChunk</code>：<code>{&quot;chunkId&quot;:6,&quot;docId&quot;:5,&quot;docName&quot;:&quot;售后服务政策.md&quot;,&quot;kbId&quot;:1,&quot;chunkIndex&quot;:0,&quot;content&quot;:&quot;原文片段&quot;,&quot;score&quot;:0.5177,&quot;vectorScore&quot;:0.1962,&quot;keywordScore&quot;:1.0}</code></li>
+<li>评测索引最多缓存 6 个（LRU），服务重启后失效；<code>/internal/kb/qa-doc</code> 为同步入库（生成 <code>fileType=qa</code> 文档、单问答单切片并立即向量化）。</li>
+</ul>
+<hr>
+<h3 id="sec-29">8.4 AI 问答服务 ka-ai（10 个对外接口 + 1 个内部接口）<a class="anchor" href="#sec-29" aria-label="链接">#</a></h3>
+<h4>对外接口（<code>/api/ai</code>）</h4>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>请求体 / 参数</th>
+<th>返回 <code>data</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>POST</td>
+<td><code>/api/ai/chat/stream</code></td>
+<td><code>ChatRequest</code>：<code>{&quot;sessionId&quot;:null,&quot;message&quot;:&quot;问题&quot;,&quot;kbIds&quot;:[1],&quot;useTools&quot;:true}</code></td>
+<td>SSE 事件流（<code>text/event-stream</code>）：<code>meta</code> → <code>citations</code> → <code>delta*</code> → <code>done</code>（异常时 <code>error</code> 后结束）</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/ai/chat/transfer</code></td>
+<td><code>{&quot;sessionId&quot;:2}</code>（当前用户自己的会话）</td>
+<td><code>{&quot;ticketId&quot;:2,&quot;ticketNo&quot;:&quot;TK2026...&quot;,&quot;status&quot;:&quot;CREATED&quot;,&quot;messageId&quot;:12,&quot;message&quot;:&quot;已为您转接人工客服，工单号：...，客服会尽快与您联系。&quot;}</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/ai/sessions</code></td>
+<td>Query：<code>keyword</code>（匹配标题/用户名）、<code>page</code>=1、<code>size</code>=10</td>
+<td><code>PageResult&lt;AiSession&gt;</code>（USER 仅本人会话，ADMIN/AGENT 为本租户全部）</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/ai/sessions/{id}</code></td>
+<td>路径参数 <code>id</code></td>
+<td><code>{&quot;session&quot;: AiSession, &quot;messages&quot;: List&lt;MessageVO&gt;}</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/ai/sessions/{id}/messages</code></td>
+<td>路径参数 <code>id</code></td>
+<td><code>List&lt;MessageVO&gt;</code></td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/ai/sessions/{id}</code></td>
+<td>路径参数 <code>id</code></td>
+<td><code>null</code>（同时删除消息并清理 Redis 缓存；USER 仅可删自己的会话）</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/ai/stats</code></td>
+<td>无</td>
+<td><code>{&quot;sessionCount&quot;:6,&quot;messageCount&quot;:15,&quot;todayMessages&quot;:15,&quot;avgConfidence&quot;:0.7298,&quot;lowConfidenceCount&quot;:1,&quot;confidenceThreshold&quot;:0.45,&quot;toolCallCount&quot;:2,&quot;todayToolCalls&quot;:2}</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/ai/tools</code></td>
+<td>无</td>
+<td><code>List&lt;AiTool&gt;</code></td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/api/ai/tools/{id}</code></td>
+<td><code>{&quot;enabled&quot;:1,&quot;whitelisted&quot;:1}</code>（<code>0/1</code>，字段可选，缺省保留原值）</td>
+<td>更新后的 <code>AiTool</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/ai/tools/logs</code></td>
+<td>Query：<code>page</code>=1、<code>size</code>=10</td>
+<td><code>PageResult&lt;AiToolLog&gt;</code>（按 id 倒序）</td>
+</tr>
+</tbody></table></div>
+<p><strong>SSE 事件说明</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>事件名</th>
+<th>触发时机</th>
+<th><code>data</code>（JSON）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>meta</code></td>
+<td>会话创建/校验后、保存用户消息后</td>
+<td><code>{&quot;sessionId&quot;:2,&quot;userMessageId&quot;:1,&quot;title&quot;:&quot;无理由退货的期限是多久？&quot;}</code></td>
+</tr>
+<tr>
+<td><code>citations</code></td>
+<td>混合检索完成后、开始生成回答前</td>
+<td><code>List&lt;Citation&gt;</code>（<code>index</code> 从 1 开始）</td>
+</tr>
+<tr>
+<td><code>delta</code></td>
+<td>模型每输出一个 token</td>
+<td><code>{&quot;t&quot;:&quot;文本片段&quot;}</code>（用对象包裹，保留换行等空白字符）</td>
+</tr>
+<tr>
+<td><code>done</code></td>
+<td>回答生成完成并落库后</td>
+<td><code>{&quot;sessionId&quot;:2,&quot;messageId&quot;:2,&quot;confidence&quot;:0.681,&quot;needHuman&quot;:false,&quot;ticketId&quot;:null,&quot;ticketNo&quot;:null,&quot;ticketStatus&quot;:null,&quot;toolCalls&quot;:[],&quot;latencyMs&quot;:1795,&quot;title&quot;:&quot;...&quot;,&quot;citations&quot;:[...]}</code>；低置信时 <code>ticketNo</code> 为自动生成的工单号</td>
+</tr>
+<tr>
+<td><code>error</code></td>
+<td>参数错误、会话不存在/无权访问、大模型或系统异常</td>
+<td><code>{&quot;message&quot;:&quot;错误原因&quot;}</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>核心数据结构</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">JSONC</span><button class="copy-btn" type="button">复制代码</button></div><pre><code class="hljs language-json"><span class="hljs-comment">// ChatRequest</span>
+<span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;sessionId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>       <span class="hljs-comment">// 为空则新建会话；续聊传上次 meta/done 返回的 sessionId</span>
+  <span class="hljs-attr">&quot;message&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;无理由退货的期限是多久？&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-comment">// 必填，≤2000 字</span>
+  <span class="hljs-attr">&quot;kbIds&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-number">1</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>            <span class="hljs-comment">// 可选；空数组/缺省表示检索租户下全部知识库</span>
+  <span class="hljs-attr">&quot;useTools&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span>         <span class="hljs-comment">// 可选，默认 true：是否启用 Function Calling 白名单工具</span>
+<span class="hljs-punctuation">}</span>
+
+<span class="hljs-comment">// AiSession</span>
+<span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;tenantId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;userId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">3</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;username&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;user1&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;title&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;无理由退货的期限是多久？&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;channel&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;WEB&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;messageCount&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">7</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;lastConfidence&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.92</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;createdAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;updatedAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span>
+<span class="hljs-punctuation">}</span>
+
+<span class="hljs-comment">// MessageVO（会话详情/消息列表）</span>
+<span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;sessionId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;role&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;ASSISTANT&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;content&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;无理由退货的期限是：自签收次日起 7 个自然日内... [1]&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;citations&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>Citation<span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;toolCalls&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>ToolInvocation<span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;confidence&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.681</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;needHuman&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;ticketId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;ticketNo&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;latencyMs&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1795</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;createdAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span>
+<span class="hljs-punctuation">}</span>
+
+<span class="hljs-comment">// Citation</span>
+<span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;index&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;chunkId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">6</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;docId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;docName&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;售后服务政策.md&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;kbId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;content&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;原文片段&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;score&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.5177</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;vectorScore&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.1962</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;keywordScore&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1.0</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;used&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span>             <span class="hljs-comment">// 回答正文是否实际出现 [index] 标记</span>
+<span class="hljs-punctuation">}</span>
+
+<span class="hljs-comment">// ToolInvocation</span>
+<span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;toolKey&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;query_order&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;arguments&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;{\&quot;orderNo\&quot;:\&quot;ORD20260001\&quot;}&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;result&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;{\&quot;orderNo\&quot;:\&quot;ORD20260001\&quot;,\&quot;productName\&quot;:\&quot;KnowBox Pro 智能网关\&quot;,\&quot;amount\&quot;:399.00,\&quot;status\&quot;:\&quot;已发货\&quot;,\&quot;logistics\&quot;:\&quot;顺丰速运 SF1234567890，预计明日送达\&quot;,\&quot;createdAt\&quot;:\&quot;2026-12-20T10:15\&quot;}&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;success&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;durationMs&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">669</span>
+<span class="hljs-punctuation">}</span>
+
+<span class="hljs-comment">// AiTool</span>
+<span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;toolKey&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;query_order&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;displayName&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;查订单&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;description&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;根据订单号查询订单状态、商品、金额与物流信息&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;serviceName&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;ka-biz&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;paramsHint&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;orderNo&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;whitelisted&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;updatedAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span>
+<span class="hljs-punctuation">}</span>
+
+<span class="hljs-comment">// AiToolLog</span>
+<span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;tenantId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;sessionId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;toolKey&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;query_order&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;arguments&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;{\&quot;orderNo\&quot;:\&quot;ORD20260001\&quot;}&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;result&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;success&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;durationMs&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">669</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;createdAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span>
+<span class="hljs-punctuation">}</span>
+</code></pre></div>
+<ul>
+<li>工具 key 与含义：<code>query_order</code> 查订单、<code>query_course_stock</code> 查课程/库存、<code>create_ticket</code> 建人工工单、<code>search_knowledge</code> 查知识库；仅 <code>enabled=1 &amp;&amp; whitelisted=1</code> 会暴露给模型。</li>
+<li>低置信自动兜底：<code>confidence &lt; knowact.rag.confidence-threshold</code>（默认 0.45）且模型未自行调用 <code>create_ticket</code> 时，自动通过 ka-ticket 内部接口创建 <code>source=AI_FALLBACK</code> 工单，工单号随 <code>done</code> 事件返回并写入消息记录。</li>
+</ul>
+<h4>内部接口</h4>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>参数</th>
+<th>返回 <code>data</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>GET</td>
+<td><code>/internal/ai/message-context</code></td>
+<td><code>tenantId</code>、<code>messageId</code></td>
+<td><code>{&quot;messageId&quot;:2,&quot;sessionId&quot;:2,&quot;userId&quot;:3,&quot;question&quot;:&quot;无理由退货的期限是多久？&quot;,&quot;answer&quot;:&quot;原回答&quot;,&quot;confidence&quot;:0.681,&quot;needHuman&quot;:false,&quot;ticketNo&quot;:null}</code>（供 ka-eval 提交反馈时补齐问题/回答快照）</td>
+</tr>
+</tbody></table></div>
+<hr>
+<h3 id="sec-30">8.5 工单服务 ka-ticket（8 个对外接口 + 1 个内部接口）<a class="anchor" href="#sec-30" aria-label="链接">#</a></h3>
+<h4>对外接口（<code>/api/ticket</code>）</h4>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>权限</th>
+<th>请求体 / 参数</th>
+<th>状态流转</th>
+<th>返回 <code>data</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>POST</td>
+<td><code>/api/ticket/create</code></td>
+<td>登录用户</td>
+<td><code>{&quot;subject&quot;:&quot;主题&quot;,&quot;description&quot;:&quot;描述&quot;,&quot;priority&quot;:&quot;MEDIUM&quot;,&quot;sessionId&quot;:2,&quot;messageId&quot;:1}</code>（<code>subject</code> 必填，<code>priority</code>：<code>LOW/MEDIUM/HIGH</code> 默认 <code>MEDIUM</code>）</td>
+<td>— → <code>CREATED</code></td>
+<td>新建 <code>Ticket</code>（<code>source=USER_MANUAL</code>）</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/ticket/list</code></td>
+<td>登录用户（USER 仅本人）</td>
+<td>Query：<code>status</code>、<code>keyword</code>（匹配工单号/主题）、<code>page</code>=1、<code>size</code>=10</td>
+<td>—</td>
+<td><code>PageResult&lt;Ticket&gt;</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/ticket/stats</code></td>
+<td>登录用户</td>
+<td>无</td>
+<td>—</td>
+<td><code>{&quot;CREATED&quot;:2,&quot;ASSIGNED&quot;:0,&quot;PROCESSING&quot;:0,&quot;RESOLVED&quot;:0,&quot;CLOSED&quot;:1,&quot;total&quot;:3}</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/ticket/{id}</code></td>
+<td>登录用户（USER 仅本人）</td>
+<td>路径参数 <code>id</code></td>
+<td>—</td>
+<td><code>{&quot;ticket&quot;: Ticket, &quot;logs&quot;: List&lt;TicketLog&gt;}</code>（日志按时间正序）</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/ticket/{id}/assign</code></td>
+<td>ADMIN / AGENT</td>
+<td><code>{&quot;assigneeId&quot;:2,&quot;assigneeName&quot;:&quot;客服小艾&quot;}</code>（<code>assigneeId</code> 必填；<code>assigneeName</code> 缺省为 <code>客服{id}</code>）</td>
+<td><code>CREATED</code> → <code>ASSIGNED</code></td>
+<td>更新后的 <code>Ticket</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/ticket/{id}/start</code></td>
+<td>ADMIN / AGENT</td>
+<td>无</td>
+<td><code>ASSIGNED</code> → <code>PROCESSING</code></td>
+<td>更新后的 <code>Ticket</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/ticket/{id}/resolve</code></td>
+<td>ADMIN / AGENT</td>
+<td><code>{&quot;resolution&quot;:&quot;处理结果说明&quot;}</code>（必填）</td>
+<td><code>PROCESSING</code> → <code>RESOLVED</code></td>
+<td>更新后的 <code>Ticket</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/ticket/{id}/follow-up</code></td>
+<td>ADMIN / AGENT</td>
+<td><code>{&quot;satisfied&quot;:true,&quot;remark&quot;:&quot;回访备注&quot;}</code>（<code>satisfied</code> 必填：<code>true</code> 满意关闭，<code>false</code> 不满意退回）</td>
+<td><code>RESOLVED</code> → <code>CLOSED</code>（满意）/ <code>PROCESSING</code>（不满意，清空 resolution 与 resolvedAt）</td>
+<td>更新后的 <code>Ticket</code></td>
+</tr>
+</tbody></table></div>
+<ul>
+<li>非法状态流转或并发状态变化返回 <code>code=400</code>，消息如：<code>工单状态[已分配]不允许执行[处理完成]</code>。</li>
+<li>仅 <code>ADMIN / AGENT</code> 可执行 assign / start / resolve / follow-up，普通用户操作返回 <code>code=403</code>。</li>
+</ul>
+<p><strong>核心数据结构</strong></p>
+<div class="code-block"><div class="code-head"><span class="code-lang">JSONC</span><button class="copy-btn" type="button">复制代码</button></div><pre><code class="hljs language-json"><span class="hljs-comment">// Ticket</span>
+<span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;ticketNo&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;TK20261226124154978&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;tenantId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;userId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">3</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;username&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;user1&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;sessionId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;messageId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;source&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;USER_MANUAL&quot;</span><span class="hljs-punctuation">,</span>          <span class="hljs-comment">// AI_FALLBACK（AI低置信） / USER_MANUAL（用户点转人工/手动创建） / AGENT_TOOL（模型调用 create_ticket）</span>
+  <span class="hljs-attr">&quot;subject&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;用户转人工：无理由退货的期限是多久？&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;description&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;用户点击「转人工」。最近对话：...&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;priority&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;MEDIUM&quot;</span><span class="hljs-punctuation">,</span>             <span class="hljs-comment">// LOW / MEDIUM / HIGH</span>
+  <span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;CLOSED&quot;</span><span class="hljs-punctuation">,</span>               <span class="hljs-comment">// CREATED / ASSIGNED / PROCESSING / RESOLVED / CLOSED</span>
+  <span class="hljs-attr">&quot;assigneeId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;assigneeName&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;客服小艾&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;resolution&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;已联系用户并补发物流说明，问题已解决&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;satisfied&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>                   <span class="hljs-comment">// 回访满意度：1 满意 / 0 不满意</span>
+  <span class="hljs-attr">&quot;followUpRemark&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;回访满意，问题已解决&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;createdAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;assignedAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;resolvedAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;closedAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;updatedAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span>
+<span class="hljs-punctuation">}</span>
+
+<span class="hljs-comment">// TicketLog</span>
+<span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;ticketId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;action&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;FOLLOW_UP&quot;</span><span class="hljs-punctuation">,</span>   <span class="hljs-comment">// CREATE / ASSIGN / START / RESOLVE / FOLLOW_UP</span>
+  <span class="hljs-attr">&quot;fromStatus&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;RESOLVED&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;toStatus&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;CLOSED&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;operatorId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;operatorName&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;admin&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;remark&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;回访满意，工单关闭：回访满意，问题已解决&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;createdAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span>
+<span class="hljs-punctuation">}</span>
+</code></pre></div>
+<h4>内部接口</h4>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>请求体</th>
+<th>返回 <code>data</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>POST</td>
+<td><code>/internal/ticket/create</code></td>
+<td><code>{&quot;tenantId&quot;:1,&quot;userId&quot;:3,&quot;username&quot;:&quot;user1&quot;,&quot;source&quot;:&quot;AGENT_TOOL&quot;,&quot;sessionId&quot;:2,&quot;messageId&quot;:null,&quot;subject&quot;:&quot;主题&quot;,&quot;description&quot;:&quot;描述&quot;,&quot;priority&quot;:&quot;MEDIUM&quot;}</code>（<code>tenantId</code>、<code>userId</code>、<code>subject</code> 必填；<code>source</code> 默认 <code>AGENT_TOOL</code>）</td>
+<td>新建的 <code>Ticket</code></td>
+</tr>
+</tbody></table></div>
+<hr>
+<h3 id="sec-31">8.6 业务数据服务 ka-biz（2 个对外接口 + 3 个内部接口）<a class="anchor" href="#sec-31" aria-label="链接">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>鉴权</th>
+<th>请求参数</th>
+<th>返回 <code>data</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>GET</td>
+<td><code>/api/biz/orders</code></td>
+<td>登录</td>
+<td>无（租户取自登录上下文）</td>
+<td><code>List&lt;BizOrder&gt;</code> 当前租户全部模拟订单</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/biz/courses</code></td>
+<td>登录</td>
+<td>无（租户取自登录上下文）</td>
+<td><code>List&lt;BizCourse&gt;</code> 当前租户全部课程与库存</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/internal/biz/order</code></td>
+<td>内部</td>
+<td><code>tenantId</code>、<code>orderNo</code></td>
+<td><code>BizOrder</code>，不存在时为 <code>null</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/internal/biz/orders</code></td>
+<td>内部</td>
+<td><code>tenantId</code>、<code>userId</code>（可选）</td>
+<td><code>List&lt;BizOrder&gt;</code>（不传 <code>userId</code> 返回租户全部）</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/internal/biz/courses</code></td>
+<td>内部</td>
+<td><code>tenantId</code>、<code>keyword</code>（可选，匹配名称/分类/讲师/描述）</td>
+<td><code>List&lt;BizCourse&gt;</code></td>
+</tr>
+</tbody></table></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">JSONC</span><button class="copy-btn" type="button">复制代码</button></div><pre><code class="hljs language-json"><span class="hljs-comment">// BizOrder</span>
+<span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;orderNo&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;ORD20260001&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;tenantId&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;userId&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">3</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;productName&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;KnowBox Pro 智能网关&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;amount&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">399.00</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;已发货&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;logistics&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;顺丰速运 SF1234567890，预计明日送达&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;createdAt&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;2026-12-20T10:15:00&quot;</span><span class="hljs-punctuation">}</span>
+<span class="hljs-comment">// BizCourse</span>
+<span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">3</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;tenantId&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;AI Agent 开发实战&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;category&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;人工智能&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;teacher&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;王老师&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;price&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">2999.00</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;stock&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">0</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;SOLD_OUT&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;description&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;周期10周，FastAPI+LangGraph+Milvus多Agent企业级项目，当前名额已满可登记候补&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;updatedAt&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;...&quot;</span><span class="hljs-punctuation">}</span>
+</code></pre></div>
+<hr>
+<h3 id="sec-32">8.7 评测与反馈服务 ka-eval（21 个对外接口）<a class="anchor" href="#sec-32" aria-label="链接">#</a></h3>
+<h4>8.7.1 评测数据集与题目</h4>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>请求体 / 参数</th>
+<th>返回 <code>data</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>GET</td>
+<td><code>/api/eval/datasets</code></td>
+<td>Query：<code>kbId</code>（可选）</td>
+<td><code>List&lt;EvalDataset&gt;</code>（当前租户，按 id 倒序）</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/eval/datasets</code></td>
+<td><code>{&quot;kbId&quot;:1,&quot;name&quot;:&quot;数据集名称&quot;,&quot;description&quot;:&quot;描述&quot;}</code>（<code>kbId</code>、<code>name</code> 必填）</td>
+<td>新建的 <code>EvalDataset</code></td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/eval/datasets/{id}</code></td>
+<td>路径参数 <code>id</code></td>
+<td><code>null</code>（同时删除该数据集下的全部题目）</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/eval/datasets/{id}/qas</code></td>
+<td>路径参数 <code>id</code></td>
+<td><code>List&lt;EvalQa&gt;</code>（按 id 正序）</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/eval/qas</code></td>
+<td><code>EvalQaRequest</code>（<code>datasetId</code>、<code>question</code> 必填）</td>
+<td>新建的 <code>EvalQa</code></td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/api/eval/qas/{id}</code></td>
+<td><code>EvalQaRequest</code>（为空的字段保留原值）</td>
+<td>更新后的 <code>EvalQa</code></td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/eval/qas/{id}</code></td>
+<td>路径参数 <code>id</code></td>
+<td><code>null</code></td>
+</tr>
+</tbody></table></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">JSONC</span><button class="copy-btn" type="button">复制代码</button></div><pre><code class="hljs language-json"><span class="hljs-comment">// EvalQaRequest</span>
+<span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;datasetId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;question&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;无理由退货的期限是多久？&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;expectedAnswer&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;自签收次日起7个自然日内可无理由退货&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;expectedDocNames&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;售后服务政策.md&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>     <span class="hljs-comment">// 标准答案所在文档名（用于 Recall@K / 命中率判定）</span>
+  <span class="hljs-attr">&quot;expectedKeywords&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;7&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-string">&quot;自然日&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-string">&quot;无理由&quot;</span><span class="hljs-punctuation">]</span>  <span class="hljs-comment">// 答案关键词（用于关键词命中率）</span>
+<span class="hljs-punctuation">}</span>
+
+<span class="hljs-comment">// EvalDataset</span>
+<span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;tenantId&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;kbId&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;产品与课程知识库 QA 评测集&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;description&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;30 条问答...&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;createdAt&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;...&quot;</span><span class="hljs-punctuation">}</span>
+
+<span class="hljs-comment">// EvalQa（数据库原样返回，两个标注字段为 JSON 字符串）</span>
+<span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;datasetId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;tenantId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;question&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;无理由退货的期限是多久？&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;expectedAnswer&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;自签收次日起7个自然日内可无理由退货&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;expectedDocNames&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;[\&quot;售后服务政策.md\&quot;]&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;expectedKeywords&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;[\&quot;7\&quot;,\&quot;自然日\&quot;,\&quot;无理由\&quot;]&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;createdAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span>
+<span class="hljs-punctuation">}</span>
+</code></pre></div>
+<h4>8.7.2 评测选项与运行</h4>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>请求体 / 参数</th>
+<th>返回 <code>data</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>GET</td>
+<td><code>/api/eval/options</code></td>
+<td>无</td>
+<td><code>{&quot;embeddingModels&quot;:[{name,provider,dim,description}],&quot;strategies&quot;:[{code,label}],&quot;defaults&quot;:{chunkStrategy,chunkSize,chunkOverlap,topK,mode,vectorWeight}}</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/eval/runs</code></td>
+<td><code>RunRequest</code>（<code>datasetId</code> 必填，其余可选有默认值）</td>
+<td>评测完成后的 <code>EvalRun</code>（同步执行，含全部指标与逐题明细；失败抛业务异常且记录 <code>status=FAILED</code>）</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/eval/runs</code></td>
+<td>Query：<code>datasetId</code>（可选）</td>
+<td><code>List&lt;EvalRun&gt;</code>（当前租户，按 id 倒序；<code>detail</code> 为大 JSON 字符串）</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/eval/runs/{id}</code></td>
+<td>路径参数 <code>id</code></td>
+<td><code>EvalRun</code>（含 <code>detail</code> 逐题明细 JSON 字符串）</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/api/eval/runs/{id}</code></td>
+<td>路径参数 <code>id</code></td>
+<td><code>null</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/eval/dashboard</code></td>
+<td>Query：<code>days</code>（默认 14，1~90）</td>
+<td>看板聚合数据（见下方结构）</td>
+</tr>
+</tbody></table></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">JSONC</span><button class="copy-btn" type="button">复制代码</button></div><pre><code class="hljs language-json"><span class="hljs-comment">// RunRequest（POST /api/eval/runs）</span>
+<span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;datasetId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;kbId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>                       <span class="hljs-comment">// 可选，缺省使用数据集关联的知识库</span>
+  <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;local-hash-512 · recursive(500/80) · hybrid&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-comment">// 可选，缺省自动生成</span>
+  <span class="hljs-attr">&quot;embeddingModel&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;local-hash-512&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-comment">// 默认 local-hash-512；可选 local-hash-1024 / 外部模型</span>
+  <span class="hljs-attr">&quot;chunkStrategy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;recursive&quot;</span><span class="hljs-punctuation">,</span>    <span class="hljs-comment">// recursive / sentence / fixed / qa</span>
+  <span class="hljs-attr">&quot;chunkSize&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">500</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;chunkOverlap&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">80</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;topK&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;mode&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;hybrid&quot;</span><span class="hljs-punctuation">,</span>                <span class="hljs-comment">// hybrid / vector / keyword</span>
+  <span class="hljs-attr">&quot;vectorWeight&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.6</span>              <span class="hljs-comment">// hybrid 模式下向量得分权重</span>
+<span class="hljs-punctuation">}</span>
+
+<span class="hljs-comment">// EvalRun</span>
+<span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;tenantId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;datasetId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;kbId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;local-hash-512 · recursive(500/80) · hybrid&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;embeddingModel&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;local-hash-512&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;chunkStrategy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;recursive&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;chunkSize&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">500</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;chunkOverlap&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">80</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;topK&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;mode&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;hybrid&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;vectorWeight&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.6</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;chunkCount&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">10</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;qaCount&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">30</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;recallAtK&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1.0</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;hitRate&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1.0</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;mrr&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1.0</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;keywordHitRate&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1.0</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;avgLatencyMs&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">7</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;DONE&quot;</span><span class="hljs-punctuation">,</span>               <span class="hljs-comment">// RUNNING / DONE / FAILED</span>
+  <span class="hljs-attr">&quot;errorMsg&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;detail&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;{\&quot;indexKey\&quot;:\&quot;...\&quot;,\&quot;chunkCount\&quot;:10,\&quot;dim\&quot;:512,\&quot;topK\&quot;:5,\&quot;mode\&quot;:\&quot;hybrid\&quot;,\&quot;vectorWeight\&quot;:0.6,\&quot;questions\&quot;:[...]}&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-comment">// JSON 字符串</span>
+  <span class="hljs-attr">&quot;createdBy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;createdAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span>
+<span class="hljs-punctuation">}</span>
+
+<span class="hljs-comment">// detail 字段解析后的结构</span>
+<span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;indexKey&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;a1b2c3d4e5f6&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;chunkCount&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">10</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;dim&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">512</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;topK&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;mode&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;hybrid&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;vectorWeight&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.6</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;questions&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;qaId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;question&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;无理由退货的期限是多久？&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;expectedAnswer&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;expectedDocNames&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;售后服务政策.md&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;expectedKeywords&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;7&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-string">&quot;自然日&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-string">&quot;无理由&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;recallHit&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;hitAt1&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;firstRank&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;keywordHit&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;latencyMs&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;results&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+        <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;rank&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;docName&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;售后服务政策.md&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;chunkId&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">6</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;score&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">0.5177</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;vectorScore&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">0.1962</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;keywordScore&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1.0</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;relevant&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;preview&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;片段预览...&quot;</span><span class="hljs-punctuation">}</span>
+      <span class="hljs-punctuation">]</span>
+    <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span>
+
+<span class="hljs-comment">// GET /api/eval/dashboard?days=14</span>
+<span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;summary&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;qaCount&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">30</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;datasetCount&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;runCount&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;bestRecall&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1.0</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;avgRecall&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1.0</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;feedbackUp&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;feedbackDown&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;pendingQaCount&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;convertedQaCount&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;runs&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span> <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;...&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;embeddingModel&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;local-hash-512&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;chunkStrategy&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;recursive&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;chunkSize&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">500</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;topK&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">5</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;mode&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;hybrid&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;chunkCount&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">10</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;recallAtK&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1.0</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;hitRate&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1.0</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;mrr&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1.0</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;keywordHitRate&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1.0</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;avgLatencyMs&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">7</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;createdAt&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;...&quot;</span><span class="hljs-punctuation">}</span> <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-comment">// 最近 12 条 DONE，按时间正序</span>
+  <span class="hljs-attr">&quot;modelCompare&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span> <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;label&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;local-hash-512&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;recallAtK&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1.0</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;hitRate&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">0.9889</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;mrr&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">0.9944</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;runs&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">3</span><span class="hljs-punctuation">}</span> <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>        <span class="hljs-comment">// 按 Embedding 模型聚合</span>
+  <span class="hljs-attr">&quot;strategyCompare&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span> <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;label&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;fixed · 150/0&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;recallAtK&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1.0</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;hitRate&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">0.9667</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;mrr&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">0.9833</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;runs&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1</span><span class="hljs-punctuation">}</span> <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>     <span class="hljs-comment">// 按「策略 · 大小/重叠」聚合</span>
+  <span class="hljs-attr">&quot;feedbackTrend&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span> <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;date&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;2026-12-13&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;up&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">0</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;down&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">0</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span> ... <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-comment">// 最近 days 天，缺失日期补 0</span>
+  <span class="hljs-attr">&quot;pendingStatus&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span> <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;PENDING&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;count&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">0</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span> <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;CONVERTED&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;count&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span> <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;REJECTED&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;count&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">0</span><span class="hljs-punctuation">}</span> <span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span>
+</code></pre></div>
+<h4>8.7.3 反馈闭环</h4>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>请求体 / 参数</th>
+<th>返回 <code>data</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>POST</td>
+<td><code>/api/eval/feedback</code></td>
+<td><code>FeedbackRequest</code>：<code>messageId</code><em>、<code>type</code></em>（<code>UP</code> / <code>DOWN</code>）、<code>sessionId?</code>、<code>reason?</code>、<code>comment?</code>、<code>correctedAnswer?</code>、<code>question?</code>、<code>answer?</code></td>
+<td><code>Feedback</code>（同一用户对同一 <code>messageId</code> 重复提交会覆盖更新并重置状态为 <code>NEW</code>；未传 <code>question/answer/sessionId</code> 时经 Feign 调 ka-ai 的内部接口补齐）</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/eval/feedback</code></td>
+<td>Query：<code>type</code>（<code>UP</code>/<code>DOWN</code>）、<code>status</code>（<code>NEW</code>/<code>PROMOTED</code>/<code>IGNORED</code>）、<code>page</code>=1、<code>size</code>=10</td>
+<td><code>PageResult&lt;Feedback&gt;</code>（按 id 倒序）</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/eval/feedback/{id}/ignore</code></td>
+<td>无</td>
+<td><code>Feedback</code>（<code>status=IGNORED</code>）</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/eval/feedback/{id}/promote</code></td>
+<td><code>{&quot;kbId&quot;:1}</code>（可选，暂存目标知识库）</td>
+<td>新建的 <code>PendingQa</code>（<code>status=PENDING</code>）；同一反馈重复沉淀返回已有记录；对应反馈变为 <code>PROMOTED</code>；答案优先取 <code>correctedAnswer</code>，其次 <code>comment</code>，最后原回答</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/eval/pending-qas</code></td>
+<td>Query：<code>status</code>（<code>PENDING</code>/<code>CONVERTED</code>/<code>REJECTED</code>）、<code>page</code>=1、<code>size</code>=10</td>
+<td><code>PageResult&lt;PendingQa&gt;</code></td>
+</tr>
+<tr>
+<td>PUT</td>
+<td><code>/api/eval/pending-qas/{id}</code></td>
+<td><code>{&quot;question&quot;:&quot;...&quot;,&quot;answer&quot;:&quot;...&quot;,&quot;kbId&quot;:1}</code>（字段可选，空则保留）</td>
+<td>更新后的 <code>PendingQa</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/eval/pending-qas/{id}/approve</code></td>
+<td><code>{&quot;kbId&quot;:1}</code>（可选，优先于记录上的 <code>kbId</code>；均空则报错）</td>
+<td><code>{&quot;pendingQa&quot;: PendingQa, &quot;docId&quot;: 9, &quot;docName&quot;: &quot;无理由退货的期限是多久？.md&quot;, &quot;chunkCount&quot;: 1, &quot;status&quot;: &quot;DONE&quot;}</code>；问答变为 <code>CONVERTED</code> 并记录 <code>convertedDocId</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/eval/pending-qas/{id}/reject</code></td>
+<td>无</td>
+<td><code>PendingQa</code>（<code>status=REJECTED</code>）</td>
+</tr>
+</tbody></table></div>
+<div class="code-block"><div class="code-head"><span class="code-lang">JSONC</span><button class="copy-btn" type="button">复制代码</button></div><pre><code class="hljs language-json"><span class="hljs-comment">// Feedback</span>
+<span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;tenantId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;messageId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;sessionId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;userId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">3</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;username&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;user1&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;type&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;DOWN&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;reason&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;答案不完整&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;comment&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;correctedAnswer&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;支持7天无理由退货，同时15天内质量问题可免费换货，整机保修1年。&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;question&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;无理由退货的期限是多久？&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;answer&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;原回答内容&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;NEW&quot;</span><span class="hljs-punctuation">,</span>           <span class="hljs-comment">// NEW 待处理 / PROMOTED 已沉淀 / IGNORED 已忽略</span>
+  <span class="hljs-attr">&quot;createdAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;updatedAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span>
+<span class="hljs-punctuation">}</span>
+
+<span class="hljs-comment">// PendingQa</span>
+<span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;tenantId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;kbId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;question&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;无理由退货的期限是多久？&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;answer&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;支持7天无理由退货...&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;sourceFeedbackId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;PENDING&quot;</span><span class="hljs-punctuation">,</span>       <span class="hljs-comment">// PENDING 待审核 / CONVERTED 已入库 / REJECTED 已驳回</span>
+  <span class="hljs-attr">&quot;convertedDocId&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>    <span class="hljs-comment">// 审核通过后为 ka-knowledge 中生成的 QA 文档 ID</span>
+  <span class="hljs-attr">&quot;createdAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;updatedAt&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span>
+<span class="hljs-punctuation">}</span>
+</code></pre></div>
+<hr>
+<h3 id="sec-33">8.8 完整调用示例（curl）<a class="anchor" href="#sec-33" aria-label="链接">#</a></h3>
+<blockquote>
+<p>以下为 bash 示例（Git Bash / WSL 可直接执行；Windows PowerShell 请使用 <code>curl.exe</code>，注意 JSON 引号转义，或直接使用 Vue3 后台页面 / Postman 调试）。</p>
+</blockquote>
+<div class="code-block"><div class="code-head"><span class="code-lang">BASH</span><button class="copy-btn" type="button">复制代码</button></div><pre><code class="hljs language-bash"><span class="hljs-comment"># 1. 登录获取 token</span>
+TOKEN=$(curl <span class="hljs-attr">-s</span> <span class="hljs-attr">-X</span> POST http://127.0.0.1:8080/api/auth/login \
+  <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  <span class="hljs-attr">-d</span> <span class="hljs-string">&#x27;{&quot;username&quot;:&quot;admin&quot;,&quot;password&quot;:&quot;123456&quot;}&#x27;</span> | jq <span class="hljs-attr">-r</span> <span class="hljs-string">&#x27;.data.token&#x27;</span>)
+
+<span class="hljs-comment"># 2. 查看知识库与文档</span>
+curl <span class="hljs-attr">-s</span> http://127.0.0.1:8080/api/knowledge/bases <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span>
+curl <span class="hljs-attr">-s</span> http://127.0.0.1:8080/api/knowledge/bases/1/documents <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span>
+
+<span class="hljs-comment"># 3. 上传 Markdown 文档（multipart/form-data，字段名 file）</span>
+curl <span class="hljs-attr">-s</span> <span class="hljs-attr">-X</span> POST http://127.0.0.1:8080/api/knowledge/bases/1/documents \
+  <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> <span class="hljs-attr">-F</span> <span class="hljs-string">&quot;file=@docs/samples/售后服务政策.md&quot;</span>
+
+<span class="hljs-comment"># 4. 切片预览（不影响已入库切片）</span>
+curl <span class="hljs-attr">-s</span> <span class="hljs-attr">-X</span> POST http://127.0.0.1:8080/api/knowledge/chunk-preview \
+  <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  <span class="hljs-attr">-d</span> <span class="hljs-string">&#x27;{&quot;docId&quot;:5,&quot;strategy&quot;:&quot;sentence&quot;,&quot;chunkSize&quot;:200,&quot;chunkOverlap&quot;:20}&#x27;</span>
+
+<span class="hljs-comment"># 5. SSE 流式问答（-N 关闭缓冲，逐行输出 meta / citations / delta / done）</span>
+curl <span class="hljs-attr">-N</span> <span class="hljs-attr">-X</span> POST http://127.0.0.1:8080/api/ai/chat/stream \
+  <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  <span class="hljs-attr">-d</span> <span class="hljs-string">&#x27;{&quot;sessionId&quot;:null,&quot;message&quot;:&quot;无理由退货的期限是多久？&quot;,&quot;kbIds&quot;:[1],&quot;useTools&quot;:true}&#x27;</span>
+
+<span class="hljs-comment"># 6. 工具调用问答（查订单）</span>
+curl <span class="hljs-attr">-N</span> <span class="hljs-attr">-X</span> POST http://127.0.0.1:8080/api/ai/chat/stream \
+  <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  <span class="hljs-attr">-d</span> <span class="hljs-string">&#x27;{&quot;message&quot;:&quot;帮我查一下订单 ORD20260001 的物流状态&quot;,&quot;kbIds&quot;:[1],&quot;useTools&quot;:true}&#x27;</span>
+
+<span class="hljs-comment"># 7. 运行一次检索评测（对比 fixed 150/0 分块策略）</span>
+curl <span class="hljs-attr">-s</span> <span class="hljs-attr">-X</span> POST http://127.0.0.1:8080/api/eval/runs \
+  <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  <span class="hljs-attr">-d</span> <span class="hljs-string">&#x27;{&quot;datasetId&quot;:1,&quot;kbId&quot;:1,&quot;embeddingModel&quot;:&quot;local-hash-512&quot;,&quot;chunkStrategy&quot;:&quot;fixed&quot;,&quot;chunkSize&quot;:150,&quot;chunkOverlap&quot;:0,&quot;topK&quot;:5,&quot;mode&quot;:&quot;hybrid&quot;,&quot;vectorWeight&quot;:0.6}&#x27;</span>
+
+<span class="hljs-comment"># 8. 查看评测看板数据</span>
+curl <span class="hljs-attr">-s</span> <span class="hljs-string">&quot;http://127.0.0.1:8080/api/eval/dashboard?days=14&quot;</span> <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span>
+
+<span class="hljs-comment"># 9. 反馈闭环：踩 + 纠错 -&gt; 沉淀待补充问答 -&gt; 审核入库</span>
+curl <span class="hljs-attr">-s</span> <span class="hljs-attr">-X</span> POST http://127.0.0.1:8080/api/eval/feedback \
+  <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  <span class="hljs-attr">-d</span> <span class="hljs-string">&#x27;{&quot;messageId&quot;:2,&quot;type&quot;:&quot;DOWN&quot;,&quot;reason&quot;:&quot;答案不完整&quot;,&quot;correctedAnswer&quot;:&quot;支持7天无理由退货，同时15天内质量问题可免费换货，整机保修1年。&quot;}&#x27;</span>
+curl <span class="hljs-attr">-s</span> <span class="hljs-attr">-X</span> POST http://127.0.0.1:8080/api/eval/feedback/1/promote \
+  <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> <span class="hljs-attr">-d</span> <span class="hljs-string">&#x27;{&quot;kbId&quot;:1}&#x27;</span>
+curl <span class="hljs-attr">-s</span> <span class="hljs-attr">-X</span> POST http://127.0.0.1:8080/api/eval/pending-qas/1/approve \
+  <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> <span class="hljs-attr">-d</span> <span class="hljs-string">&#x27;{&quot;kbId&quot;:1}&#x27;</span>
+
+<span class="hljs-comment"># 10. 工单状态机流转（需 ADMIN / AGENT）</span>
+curl <span class="hljs-attr">-s</span> <span class="hljs-attr">-X</span> POST http://127.0.0.1:8080/api/ticket/2/assign \
+  <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> <span class="hljs-attr">-d</span> <span class="hljs-string">&#x27;{&quot;assigneeId&quot;:2,&quot;assigneeName&quot;:&quot;客服小艾&quot;}&#x27;</span>
+curl <span class="hljs-attr">-s</span> <span class="hljs-attr">-X</span> POST http://127.0.0.1:8080/api/ticket/2/start <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span>
+curl <span class="hljs-attr">-s</span> <span class="hljs-attr">-X</span> POST http://127.0.0.1:8080/api/ticket/2/resolve \
+  <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> <span class="hljs-attr">-d</span> <span class="hljs-string">&#x27;{&quot;resolution&quot;:&quot;已联系用户并处理完成&quot;}&#x27;</span>
+curl <span class="hljs-attr">-s</span> <span class="hljs-attr">-X</span> POST http://127.0.0.1:8080/api/ticket/2/follow-up \
+  <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$TOKEN</span>&quot;</span> <span class="hljs-attr">-H</span> <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> <span class="hljs-attr">-d</span> <span class="hljs-string">&#x27;{&quot;satisfied&quot;:true,&quot;remark&quot;:&quot;回访满意&quot;}&#x27;</span>
+</code></pre></div>
+<hr>
+<h2 id="sec-34">九、常见问题与注意点<a class="anchor" href="#sec-34" aria-label="链接">#</a></h2>
+<ol>
+<li><strong>端口占用</strong>：8080 / 9000~9005 / 5173；启动前可执行 <code>scripts/stop-all.ps1</code> 或检查 <code>netstat -ano | findstr :8080</code>。</li>
+<li><strong>服务启动顺序</strong>：建议先启动 <code>ka-auth / ka-biz / ka-ticket / ka-knowledge</code>（等 10 秒左右完成注册与示例文档入库），再启动 <code>ka-ai / ka-eval / ka-gateway</code>；Feign 第一次调用前需确保目标服务已在 Nacos 注册。</li>
+<li><strong>Nacos 版本与命名空间</strong>：本项目使用 Spring Cloud Alibaba 2025.0.0.0，客户端为 nacos-client 3.0.3，在本机 Nacos 2.1.0（Docker）上已实测注册发现与配置中心正常。注意：3.x 客户端在默认 <code>public</code> 命名空间下读取配置与老版本服务端不兼容（会得到空内容），因此公共配置放在自定义命名空间 <code>knowact</code>（<code>spring.cloud.nacos.config.namespace: knowact</code>）；服务注册发现仍使用默认命名空间。Nacos 地址与账号通过环境变量 <code>NACOS_SERVER_ADDR / NACOS_USERNAME / NACOS_PASSWORD</code> 配置（见 <code>.env.example</code>），修改后重新执行 <code>scripts/init-nacos-config.ps1</code> 并重启服务即可。</li>
+<li><strong>DeepSeek 调用失败</strong>：检查 <code>DEEPSEEK_API_KEY</code> 是否在启动服务的终端中生效；前端会在对话气泡内展示 <code>error</code> 事件内容。</li>
+<li><strong>Embedding 说明</strong>：DeepSeek 未提供 Embedding 接口，默认使用离线 <code>local-hash-512</code>，切换嵌入模型后建议对旧文档点击「重建索引」，评测则在内存中临时重建索引不受影响。</li>
+<li><strong>重置演示数据</strong>：重新执行 <code>sql/init.sql</code>，然后重启 <code>ka-knowledge</code> 即可重新导入示例文档；<code>t_ai_*</code>、<code>t_eval_*</code>、<code>t_ticket</code>、<code>t_feedback</code>、<code>t_pending_qa</code> 会一并清空。</li>
+<li><strong>工作目录</strong>：<code>ka-knowledge</code> 的示例文档目录 <code>docs/samples</code> 与上传目录 <code>./data/uploads</code> 均相对启动工作目录，请从项目根目录启动（<code>scripts/start-all.ps1</code> 已设置 <code>-WorkingDirectory</code> 为项目根目录）。</li>
+<li><strong>网关提示 deprecated</strong>：Spring Cloud Gateway 4.3.x 启动时会提示 <code>spring-cloud-gateway-server is deprecated</code>，不影响使用；升级到 Spring Cloud 2025.1+ 后可替换为 <code>spring-cloud-starter-gateway-server-webflux</code>。</li>
+<li><strong>启动报 <code>Could not resolve placeholder &#39;KNOWACT_DB_PASSWORD&#39;</code> / <code>&#39;NACOS_PASSWORD&#39;</code> / <code>&#39;KNOWACT_JWT_SECRET&#39;</code> 等</strong>：说明当前进程缺少环境变量。请复制 <code>.env.example</code> 为 <code>.env</code> 并填写真实值，然后使用 <code>scripts/start-all.ps1</code> 启动（脚本会自动加载 <code>.env</code>）；若手动 <code>java -jar</code>，先在终端执行 <code>. .\scripts\load-env.ps1</code>。在 IDE 中直接运行启动类时，需在 Run Configuration 中导入 <code>.env</code> 或配置同名环境变量。</li>
+</ol>
+
+  </main>
+  <div class="page-foot">KnowAct AI 全栈平台 · 项目文档（由 README.md 生成）· 2026/12/26</div>
+</div>
+<button id="toTop" type="button" title="回到顶部">↑</button>
+<script>
+
+(function () {
+  // 复制代码
+  document.querySelectorAll('.copy-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var block = btn.closest('.code-block');
+      var code = block ? block.querySelector('code') : null;
+      if (!code) return;
+      var text = code.innerText;
+      var done = function () {
+        btn.textContent = '已复制';
+        btn.classList.add('done');
+        setTimeout(function () { btn.textContent = '复制代码'; btn.classList.remove('done'); }, 1500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text, done); });
+      } else { fallbackCopy(text, done); }
+    });
+  });
+  function fallbackCopy(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  // 目录搜索过滤
+  var search = document.getElementById('tocSearch');
+  var items = Array.prototype.slice.call(document.querySelectorAll('.toc-item'));
+  if (search) {
+    search.addEventListener('input', function () {
+      var kw = search.value.trim().toLowerCase();
+      items.forEach(function (it) {
+        var text = it.getAttribute('data-text') || it.textContent.toLowerCase();
+        it.classList.toggle('hidden', !!kw && text.indexOf(kw) === -1);
+      });
+    });
+  }
+
+  // 滚动高亮目录
+  var headings = Array.prototype.slice.call(document.querySelectorAll('.content h2, .content h3'));
+  var links = {};
+  items.forEach(function (it) { links[it.getAttribute('href').slice(1)] = it; });
+  function updateActive() {
+    var pos = window.scrollY + 120;
+    var current = null;
+    for (var i = 0; i < headings.length; i++) {
+      if (headings[i].offsetTop <= pos) current = headings[i]; else break;
+    }
+    items.forEach(function (it) { it.classList.remove('active'); });
+    if (current && links[current.id]) {
+      var link = links[current.id];
+      link.classList.add('active');
+      var box = document.getElementById('tocBox');
+      if (box) {
+        var top = link.offsetTop;
+        if (top < box.scrollTop || top > box.scrollTop + box.clientHeight - 60) {
+          box.scrollTop = top - box.clientHeight / 2;
+        }
+      }
+    }
+  }
+  window.addEventListener('scroll', updateActive, { passive: true });
+  updateActive();
+
+  // 点击目录关闭移动端侧栏
+  items.forEach(function (it) {
+    it.addEventListener('click', function () {
+      document.querySelector('.sidebar').classList.remove('open');
+      document.getElementById('overlay').classList.remove('show');
+    });
+  });
+
+  // 回到顶部
+  var toTop = document.getElementById('toTop');
+  window.addEventListener('scroll', function () {
+    toTop.classList.toggle('show', window.scrollY > 360);
+  }, { passive: true });
+  toTop.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+  // 移动端菜单
+  var menuBtn = document.getElementById('menuBtn');
+  var overlay = document.getElementById('overlay');
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      document.querySelector('.sidebar').classList.add('open');
+      overlay.classList.add('show');
+    });
+  }
+  if (overlay) {
+    overlay.addEventListener('click', function () {
+      document.querySelector('.sidebar').classList.remove('open');
+      overlay.classList.remove('show');
+    });
+  }
+})();
+
+</script>
+</body>
+</html>

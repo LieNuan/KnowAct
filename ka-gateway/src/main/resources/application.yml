@@ -1,0 +1,55 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: ka-gateway
+  config:
+    # 从 Nacos 配置中心加载公共配置（JWT 密钥、数据源、Redis、日志级别等）
+    import: "nacos:knowact-common.yaml?group=DEFAULT_GROUP&refreshEnabled=true"
+  cloud:
+    nacos:
+      config:
+        server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
+        username: ${NACOS_USERNAME}
+        password: ${NACOS_PASSWORD}
+        group: DEFAULT_GROUP
+        namespace: knowact
+        file-extension: yaml
+      discovery:
+        server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
+        username: ${NACOS_USERNAME}
+        password: ${NACOS_PASSWORD}
+        ip: 127.0.0.1
+    gateway:
+      httpclient:
+        response-timeout: 180s
+      routes:
+        - id: ka-auth
+          uri: lb://ka-auth
+          predicates:
+            - Path=/api/auth/**
+        - id: ka-knowledge
+          uri: lb://ka-knowledge
+          predicates:
+            - Path=/api/knowledge/**
+        - id: ka-ai
+          uri: lb://ka-ai
+          predicates:
+            - Path=/api/ai/**
+        - id: ka-ticket
+          uri: lb://ka-ticket
+          predicates:
+            - Path=/api/ticket/**
+        - id: ka-eval
+          uri: lb://ka-eval
+          predicates:
+            - Path=/api/eval/**
+        - id: ka-biz
+          uri: lb://ka-biz
+          predicates:
+            - Path=/api/biz/**
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
