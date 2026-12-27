@@ -305,7 +305,7 @@ RESOLVED --回访(不满意)--> PROCESSING(重新处理)
 | 关键词命中率 | TopK 结果内容中至少包含一个 `expected_keywords` 的题目占比 |
 | 平均耗时 | 单题检索平均耗时（ms，含一次性索引构建之外的查询调用） |
 
-- 内置对比实测（30 题，TopK=5，hybrid 0.6；当前默认使用阿里云百炼 `text-embedding-v3`，可在评测页切换不同分块策略对比效果）：
+- 内置 30 条 QA 评测集（默认 TopK=5、hybrid 0.6），可在评测页切换不同分块策略与 Embedding 模型对比效果。
 
 ### 7. 反馈闭环
 
@@ -579,7 +579,7 @@ knowact:
 | POST | `/internal/kb/qa-doc` | `{"tenantId":1,"kbId":1,"question":"问题","answer":"答案","title":"可选文档名"}` | `{"docId":9,"docName":"问题.md","status":"DONE","chunkCount":1}` |
 
 - `RetrievedChunk`：`{"chunkId":6,"docId":5,"docName":"售后服务政策.md","kbId":1,"chunkIndex":0,"content":"原文片段","score":0.5177,"vectorScore":0.1962,"keywordScore":1.0}`
-- 评测索引最多缓存 6 个（LRU），服务重启后失效；`/internal/kb/qa-doc` 为同步入库（生成 `fileType=qa` 文档、单问答单切片并立即向量化）。
+- 评测索引仅保存在内存中，只保留最近一次（新评测会覆盖旧索引），服务重启后失效；`/internal/kb/qa-doc` 为同步入库（生成 `fileType=qa` 文档、单问答单切片并立即向量化）。
 
 ---
 

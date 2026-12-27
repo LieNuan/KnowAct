@@ -827,8 +827,8 @@ else                             score = vectorWeight * v + (1 - vectorWeight) *
         <h3>5.9 评测专用内存索引（EvalIndexService）</h3>
         <p>评测要对比「不同分块策略 / 大小 / Embedding 模型」，又不能污染线上已入库的切片，所以 ka-knowledge 提供了一套<b>内存临时索引</b>：</p>
         <div class="grid g2">
-          <div class="card accent"><h4>build：重建临时索引</h4><p><code class="inline">POST /internal/eval/build-index</code>：用指定 <code class="inline">embeddingModel + strategy + chunkSize + chunkOverlap</code>，重新切片该知识库下所有文档的 <code class="inline">content</code>，调用 EmbeddingService 重新向量化，生成一个 <code class="inline">indexKey</code> 和若干 <code class="inline">IndexChunk</code>。结果放进一个 <b>LRU 缓存</b>（<code class="inline">LinkedHashMap</code> accessOrder=true，最多保留 6 个索引），返回 <code class="inline">indexKey / chunkCount / dim / 配置回显</code>。</p></div>
-          <div class="card vl"><h4>search：用临时索引检索</h4><p><code class="inline">POST /internal/eval/search</code>：按 <code class="inline">indexKey</code> 取缓存（过期/不存在报「评测索引不存在或已过期」），把 query 用该索引的模型 embed 后调用同一个 <code class="inline">RetrievalEngine.search</code>，返回 topK 结果。因此评测与线上检索打分逻辑完全一致，结果可比较。</p></div>
+          <div class="card accent"><h4>build：重建临时索引</h4><p><code class="inline">POST /internal/eval/build-index</code>：用指定 <code class="inline">embeddingModel + strategy + chunkSize + chunkOverlap</code>，重新切片该知识库下所有文档的 <code class="inline">content</code>，调用 EmbeddingService 重新向量化，生成一个 <code class="inline">indexKey</code> 和若干 <code class="inline">IndexChunk</code>。索引只保存在内存中、只保留最近一次（新评测会覆盖旧索引），返回 <code class="inline">indexKey / chunkCount / dim / 配置回显</code>。</p></div>
+          <div class="card vl"><h4>search：用临时索引检索</h4><p><code class="inline">POST /internal/eval/search</code>：按 <code class="inline">indexKey</code> 取当前索引（不存在/已过期报「评测索引不存在或已过期」），把 query 用该索引的模型 embed 后调用同一个 <code class="inline">RetrievalEngine.search</code>，返回 topK 结果。因此评测与线上检索打分逻辑完全一致，结果可比较。</p></div>
         </div>
 
         <h3>5.10 对外 / 内部接口一览</h3>

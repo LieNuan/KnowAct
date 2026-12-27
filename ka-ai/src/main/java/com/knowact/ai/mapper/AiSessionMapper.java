@@ -11,6 +11,9 @@ import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 
+/**
+ * AI 会话表（t_ai_session）的 MyBatis Mapper
+ */
 @Mapper
 public interface AiSessionMapper {
 

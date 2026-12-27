@@ -327,7 +327,8 @@ async function sendFeedback(m, type, index) {
     messageId: m.messageId,
     sessionId: sessionId.value,
     type,
-    question
+    question,
+    answer: m.content
   })
   feedbackState[m.messageId] = type
   ElMessage.success(type === 'UP' ? '感谢你的认可 👍' : '反馈已记录')
@@ -353,7 +354,8 @@ async function submitDislike() {
     reason: dislikeForm.reason,
     comment: dislikeForm.comment,
     correctedAnswer: dislikeForm.correctedAnswer,
-    question
+    question,
+    answer: m.content
   })
   feedbackState[m.messageId] = 'DOWN'
   dislikeVisible.value = false

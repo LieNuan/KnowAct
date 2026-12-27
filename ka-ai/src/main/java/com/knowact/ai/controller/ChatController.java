@@ -13,6 +13,9 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.Map;
 
+/**
+ * AI 问答入口：SSE 流式问答 + 用户主动转人工
+ */
 @RestController
 @RequestMapping("/api/ai/chat")
 @RequiredArgsConstructor

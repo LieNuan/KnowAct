@@ -21,6 +21,10 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * AI 会话管理与监控接口：会话列表/详情/删除、统计看板、工具开关、工具调用日志
+ * （流式问答和转人工在 ChatController）
+ */
 @RestController
 @RequestMapping("/api/ai")
 @RequiredArgsConstructor

@@ -27,6 +27,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * AI 会话管理服务：会话列表/详情/消息/删除、统计看板、工具配置与调用日志、消息上下文查询
+ */
 @Service
 @RequiredArgsConstructor
 public class AiSessionService {
@@ -40,8 +43,10 @@ public class AiSessionService {
     @Value("${knowact.rag.confidence-threshold:0.45}")
     private double confidenceThreshold;
 
+    /** 会话列表：普通用户只看自己的，ADMIN/AGENT 看本租户全部 */
     public PageResult<AiSession> listSessions(String keyword, int page, int size) {
         AuthUser user = UserContext.require();
+        // USER 角色强制按 userId 过滤；管理员/客服传 null 表示不限制用户
         Long userId = "USER".equalsIgnoreCase(user.getRole()) ? user.getUserId() : null;
         int offset = Math.max(0, (page - 1) * size);
         List<AiSession> rows = sessionMapper.list(user.getTenantId(), userId, keyword, offset, size);
@@ -72,6 +77,7 @@ public class AiSessionService {
         return messages;
     }
 
+    /** 删除会话：先删消息、再删会话，最后清理 Redis 最近上下文缓存 */
     public void deleteSession(Long sessionId) {
         AuthUser user = UserContext.require();
         AiSession session = requireSession(sessionId, user);
@@ -83,6 +89,7 @@ public class AiSessionService {
         memoryService.evict(sessionId);
     }
 
+    /** 监控看板统计：会话数、消息数、平均置信度、低置信条数、工具调用次数 */
     public Map<String, Object> stats() {
         Long tenantId = UserContext.tenantId();
         Map<String, Object> result = new LinkedHashMap<>();
@@ -103,6 +110,7 @@ public class AiSessionService {
         return toolMapper.listAll();
     }
 
+    /** 修改工具的启用/白名单开关，未传的字段保留原值 */
     public AiTool updateTool(Long id, ToolUpdateRequest req) {
         UserContext.require();
         AiTool tool = toolMapper.findById(id);
@@ -121,6 +129,7 @@ public class AiSessionService {
         return PageResult.of(toolLogMapper.count(tenantId), toolLogMapper.list(tenantId, offset, size));
     }
 
+    /** 内部接口：按消息 ID 找到该助手回答及其前面最近一条用户问题，供 ka-eval 沉淀反馈用 */
     public MessageContextVO messageContext(Long tenantId, Long messageId) {
         AiMessage message = messageMapper.findById(messageId, tenantId);
         if (message == null) {

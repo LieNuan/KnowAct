@@ -10,6 +10,9 @@ import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
 
+/**
+ * AI 消息表（t_ai_message）的 MyBatis Mapper
+ */
 @Mapper
 public interface AiMessageMapper {
 

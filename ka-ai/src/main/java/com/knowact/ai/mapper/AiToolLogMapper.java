@@ -9,6 +9,9 @@ import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
 
+/**
+ * AI 工具调用日志表（t_ai_tool_log）的 MyBatis Mapper
+ */
 @Mapper
 public interface AiToolLogMapper {
 

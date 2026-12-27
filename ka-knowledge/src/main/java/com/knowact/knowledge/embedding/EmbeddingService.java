@@ -16,20 +16,18 @@ import java.util.Map;
 
 /**
  * 向量化服务：接入阿里云百炼 text-embedding-v3（OpenAI 兼容接口，需在 .env 配置 EMBEDDING_API_KEY）。
- * 也可配置任意其他 OpenAI 兼容 Embedding 接口（如 BGE-M3）。
+ * 当前只支持配置的这一个模型（默认 text-embedding-v3，1024 维）。
  */
 @Slf4j
 @Service
 public class EmbeddingService {
 
-    /** 模型信息：名称、提供方、维度、说明（维度 0 表示需要调用外部接口才知道） */
+    /** 模型信息：名称、提供方、维度、说明 */
     public record ModelInfo(String name, String provider, int dim, String description) {
     }
 
-    /** 已知外部模型的默认向量维度（仅用于列表展示，实际维度以接口返回为准） */
-    private static final Map<String, Integer> EXTERNAL_DIMS = Map.of(
-            "text-embedding-v3", 1024
-    );
+    /** text-embedding-v3 的向量维度 */
+    private static final int DIM = 1024;
 
     /** 外部 Embedding 配置（来自 application.yml / .env） */
     @Value("${knowact.embedding.openai.name:text-embedding-v3}")
@@ -48,21 +46,19 @@ public class EmbeddingService {
     }
 
     /**
-     * 列出所有可用模型。
-     * 配置完整时返回阿里云百炼 text-embedding-v3（前端模型下拉框默认取第一个）；
+     * 列出可用模型：配置完整时返回当前配置的模型（前端模型下拉框默认取第一个）；
      * 未配置 API Key 时返回空列表。
      */
     public List<ModelInfo> listModels() {
         if (!isConfigured()) {
             return List.of();
         }
-        int dim = EXTERNAL_DIMS.getOrDefault(openaiName, 0);
-        return List.of(new ModelInfo(openaiName, "openai-compatible", dim, "OpenAI 兼容 Embedding 接口：" + openaiBaseUrl));
+        return List.of(new ModelInfo(openaiName, "openai-compatible", DIM, "OpenAI 兼容 Embedding 接口：" + openaiBaseUrl));
     }
 
-    /** 判断模型名是否可用 */
+    /** 判断模型名是否为当前配置的模型 */
     public boolean exists(String model) {
-        return isConfigured() && model != null && model.equals(openaiName);
+        return isConfigured() && openaiName.equals(model);
     }
 
     /** 默认向量模型：阿里云百炼 text-embedding-v3 */
@@ -73,13 +69,9 @@ public class EmbeddingService {
         return openaiName;
     }
 
-    /** 查询指定模型的向量维度，未知模型返回 0 */
+    /** 查询指定模型的向量维度，非当前配置模型返回 0 */
     public int dimension(String model) {
-        return listModels().stream()
-                .filter(m -> m.name().equals(model))
-                .mapToInt(ModelInfo::dim)
-                .findFirst()
-                .orElse(0);
+        return openaiName.equals(model) ? DIM : 0;
     }
 
     /**

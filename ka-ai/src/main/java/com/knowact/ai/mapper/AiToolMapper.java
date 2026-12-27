@@ -8,6 +8,9 @@ import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 
+/**
+ * AI 工具配置表（t_ai_tool）的 MyBatis Mapper
+ */
 @Mapper
 public interface AiToolMapper {
 

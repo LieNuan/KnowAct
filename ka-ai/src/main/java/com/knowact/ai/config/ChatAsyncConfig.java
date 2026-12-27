@@ -4,6 +4,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
+/**
+ * 问答异步线程池配置：SSE 接口先立刻返回 emitter，真正的检索+大模型调用放到 chatExecutor 线程里执行
+ */
 @Configuration
 public class ChatAsyncConfig {
 

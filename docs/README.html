@@ -913,7 +913,7 @@ RESOLVED --回访(不满意)--&gt; PROCESSING(重新处理)
 </tr>
 </tbody></table></div>
 <ul>
-<li>内置对比实测（30 题，TopK=5，hybrid 0.6；当前默认使用阿里云百炼 <code>text-embedding-v3</code>，可在评测页切换不同分块策略对比效果）</li>
+<li>内置 30 条 QA 评测集（默认 TopK=5、hybrid 0.6），可在评测页切换不同分块策略与 Embedding 模型对比效果。</li>
 </ul>
 <h3 id="sec-18">7. 反馈闭环<a class="anchor" href="#sec-18" aria-label="链接">#</a></h3>
 <div class="code-block"><div class="code-head"><span class="code-lang">TEXT</span><button class="copy-btn" type="button">复制代码</button></div><pre><code class="hljs language-plaintext">用户「赞 / 踩 + 纠错标注」
@@ -1546,7 +1546,7 @@ RESOLVED --回访(不满意)--&gt; PROCESSING(重新处理)
 </tbody></table></div>
 <ul>
 <li><code>RetrievedChunk</code>：<code>{&quot;chunkId&quot;:6,&quot;docId&quot;:5,&quot;docName&quot;:&quot;售后服务政策.md&quot;,&quot;kbId&quot;:1,&quot;chunkIndex&quot;:0,&quot;content&quot;:&quot;原文片段&quot;,&quot;score&quot;:0.5177,&quot;vectorScore&quot;:0.1962,&quot;keywordScore&quot;:1.0}</code></li>
-<li>评测索引最多缓存 6 个（LRU），服务重启后失效；<code>/internal/kb/qa-doc</code> 为同步入库（生成 <code>fileType=qa</code> 文档、单问答单切片并立即向量化）。</li>
+<li>评测索引仅保存在内存中，只保留最近一次（新评测会覆盖旧索引），服务重启后失效；<code>/internal/kb/qa-doc</code> 为同步入库（生成 <code>fileType=qa</code> 文档、单问答单切片并立即向量化）。</li>
 </ul>
 <hr>
 <h3 id="sec-29">8.4 AI 问答服务 ka-ai（10 个对外接口 + 1 个内部接口）<a class="anchor" href="#sec-29" aria-label="链接">#</a></h3>

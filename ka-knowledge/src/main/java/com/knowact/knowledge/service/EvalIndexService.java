@@ -16,7 +16,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,26 +32,12 @@ import java.util.UUID;
 @RequiredArgsConstructor // 为 final 字段生成构造方法，由 Spring 注入
 public class EvalIndexService {
 
-    /** 内存里最多缓存 6 个评测索引，超过按 LRU 淘汰最久未用的 */
-    private static final int MAX_CACHED_INDEXES = 6;
-
     private final KnowledgeBaseMapper kbMapper;
     private final KbDocumentMapper docMapper;
     private final EmbeddingService embeddingService;
 
-    /**
-     * 评测索引缓存：key 是 indexKey，value 是内存中的索引对象。
-     * LinkedHashMap 构造参数 accessOrder = true 表示按访问顺序排序，
-     * 配合重写的 removeEldestEntry 实现「超过 6 个就删掉最老的」的 LRU 策略；
-     * Collections.synchronizedMap 保证多线程访问安全。
-     */
-    private final Map<String, EvalIndex> cache = Collections.synchronizedMap(
-            new LinkedHashMap<>(16, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<String, EvalIndex> eldest) {
-                    return size() > MAX_CACHED_INDEXES;
-                }
-            });
+    /** 当前评测索引：本地 demo 只保留最近一次，新评测会覆盖旧索引 */
+    private volatile EvalIndex currentIndex;
 
     /** 内存索引对象：保存本次评测用的切片（已带向量）和模型信息 */
     public static class EvalIndex {
@@ -110,14 +95,14 @@ public class EvalIndexService {
         }
         int dim = vectors.get(0).length;
 
-        // 4. 生成 12 位随机 indexKey，把索引放进缓存
+        // 4. 生成 12 位随机 indexKey，保存为当前评测索引
         EvalIndex index = new EvalIndex();
         index.key = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
         index.kbId = kbId;
         index.embeddingModel = embeddingModel;
         index.dim = dim;
         index.chunks = chunks;
-        cache.put(index.key, index);
+        currentIndex = index;
         log.info("评测索引构建完成 key={} kbId={} model={} strategy={} size={} overlap={} chunks={} dim={}",
                 index.key, kbId, embeddingModel, cs.getCode(), size, overlap, chunks.size(), dim);
 
@@ -134,11 +119,11 @@ public class EvalIndexService {
 
     /**
      * 在指定的评测索引上检索单条问题。
-     * 如果索引已被 LRU 淘汰（或服务重启），提示重新发起评测。
+     * 索引只保留最近一次（新评测会覆盖旧索引，服务重启也会丢失），不存在时提示重新发起评测。
      */
     public List<RetrievedChunk> search(String indexKey, String query, Integer topK, String mode, Double vectorWeight) {
-        EvalIndex index = cache.get(indexKey);
-        if (index == null) {
+        EvalIndex index = currentIndex;
+        if (index == null || !index.key.equals(indexKey)) {
             throw new BizException("评测索引不存在或已过期，请重新发起评测");
         }
         if (query == null || query.isBlank()) {
