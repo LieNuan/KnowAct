@@ -275,7 +275,7 @@ let compareChart = null
 let selectedRuns = []
 
 const runForm = reactive({
-  embeddingModel: 'local-hash-512',
+  embeddingModel: 'text-embedding-v3',
   chunkStrategy: 'recursive',
   chunkSize: 500,
   chunkOverlap: 80,
@@ -330,7 +330,7 @@ async function loadKbs() {
 async function loadOptions() {
   options.value = (await http.get('/eval/options')) || { embeddingModels: [], strategies: [], defaults: {} }
   const d = options.value.defaults || {}
-  runForm.embeddingModel = options.value.embeddingModels?.[0]?.name || d.embeddingModel || 'local-hash-512'
+  runForm.embeddingModel = options.value.embeddingModels?.[0]?.name || d.embeddingModel || 'text-embedding-v3'
   runForm.chunkStrategy = d.chunkStrategy || 'recursive'
   runForm.chunkSize = d.chunkSize || 500
   runForm.chunkOverlap = d.chunkOverlap || 80

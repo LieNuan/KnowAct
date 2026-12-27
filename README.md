@@ -207,7 +207,7 @@ npm run build      # 产物在 knowact-web/dist
 | 解析 | `parser/DocumentParser.java`：PDFBox 解析 PDF、POI 解析 docx（段落 + 表格）、UTF-8 读取 md/txt |
 | 切片（4 种策略） | `chunk/TextChunker.java`、`chunk/ChunkStrategy.java` |
 | 切片预览（调参对比，不影响已入库切片） | `POST /api/knowledge/chunk-preview`（支持按 `docId` 或直接文本 `text`） |
-| 向量化 | `embedding/EmbeddingService.java`：内置 `local-hash-512` / `local-hash-1024`，可接入 OpenAI 兼容 Embedding |
+| 向量化 | `embedding/EmbeddingService.java`：接入阿里云百炼 `text-embedding-v3`（OpenAI 兼容接口，需配置 `EMBEDDING_API_KEY`） |
 | 入库流水线与状态机 | `service/IngestService.java`：`PENDING → PARSING → CHUNKING → EMBEDDING → DONE / FAILED`，异步执行 |
 | 切片与向量元数据 | 表 `t_kb_chunk`（`kb_id`、`doc_id`、`tenant_id`、`chunk_index`、`embedding_model`、`dim`、`metadata`） |
 | 示例文档自动导入 | `init/DemoDataInitializer.java` |
@@ -304,14 +304,7 @@ RESOLVED --回访(不满意)--> PROCESSING(重新处理)
 | 关键词命中率 | TopK 结果内容中至少包含一个 `expected_keywords` 的题目占比 |
 | 平均耗时 | 单题检索平均耗时（ms，含一次性索引构建之外的查询调用） |
 
-- 内置对比实测（30 题，TopK=5，hybrid 0.6）：
-
-| 配置 | 切片数 | Recall@5 | 命中率@1 | MRR | 关键词命中率 |
-|---|---|---|---|---|---|
-| `local-hash-512` / recursive 500/80 | 10 | 100% | 100% | 100% | 100% |
-| `local-hash-1024` / recursive 500/80 | 10 | 100% | 100% | 100% | 100% |
-| `local-hash-512` / sentence 200/20 | 22 | 100% | 100% | 100% | 100% |
-| `local-hash-512` / fixed 150/0 | 28 | 100% | 96.67% | 98.33% | 96.67% |
+- 内置对比实测（30 题，TopK=5，hybrid 0.6；当前默认使用阿里云百炼 `text-embedding-v3`，可在评测页切换不同分块策略对比效果）：
 
 ### 7. 反馈闭环
 
@@ -422,7 +415,7 @@ spring:
 | `KNOWACT_JWT_EXPIRE_HOURS` | 默认 `168` | ka-auth（网关验签不校验时长） | Token 有效期（小时） |
 | `DEEPSEEK_API_KEY` | 必填（AI 问答功能） | ka-ai | DeepSeek API Key |
 | `LLM_BASE_URL` / `LLM_MODEL` | 默认 `https://api.deepseek.com` / `deepseek-chat` | ka-ai | OpenAI 兼容接口地址（Spring AI 默认追加 `/v1/chat/completions`）与对话模型 |
-| `EMBEDDING_MODEL` / `EMBEDDING_BASE_URL` / `EMBEDDING_API_KEY` | 默认空（仅用本地哈希向量） | ka-knowledge | 可选：OpenAI 兼容 Embedding 模型配置 |
+| `EMBEDDING_MODEL` / `EMBEDDING_BASE_URL` / `EMBEDDING_API_KEY` | 模板默认 `text-embedding-v3` + 百炼兼容地址；`EMBEDDING_API_KEY` 必填 | ka-knowledge | 阿里云百炼 Embedding 配置（OpenAI 兼容接口） |
 
 > 仅演示账号（`admin / agent1 / agent2 / user1 / admin2 / user2`，密码 `123456`）与前端登录页预填密码属于课程演示数据，不属于运行环境密钥。
 
@@ -450,14 +443,13 @@ knowact:
     enabled: true               # 是否自动导入 docs/samples 示例文档
   demo-dir: docs/samples
   embedding:
-    openai:                     # 可选：接入 OpenAI 兼容 Embedding（如通义 text-embedding-v3、BGE-M3）
-      name: ${EMBEDDING_MODEL:}
-      base-url: ${EMBEDDING_BASE_URL:}
+    openai:                     # 阿里云百炼 text-embedding-v3（OpenAI 兼容接口）
+      name: ${EMBEDDING_MODEL:text-embedding-v3}
+      base-url: ${EMBEDDING_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode/v1}
       api-key: ${EMBEDDING_API_KEY:}
 ```
 
-> 配置好 `EMBEDDING_*` 后，知识库与评测的模型下拉框会多出该模型，可在评测中与 `local-hash-512` / `local-hash-1024` 对比效果。
-> 注意：`local-hash-*` 为本地哈希向量（字符二元组哈希 + L2 归一化），离线可用，语义泛化能力弱于真实 Embedding 模型；生产建议接入真实 Embedding 服务。
+> 默认配置为阿里云百炼 `text-embedding-v3`（`EMBEDDING_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1`），在 `.env` 填入 `EMBEDDING_API_KEY` 后重启 `ka-knowledge` 即可生效。切换模型后需对旧文档点击「重建索引」重新向量化。
 
 ---
 
@@ -536,7 +528,7 @@ knowact:
 {
   "name": "产品与课程知识库",          // 必填
   "description": "描述",
-  "embeddingModel": "local-hash-512", // 默认 local-hash-512；可选 local-hash-1024 或已配置的外部模型
+  "embeddingModel": "text-embedding-v3", // 默认 text-embedding-v3
   "chunkStrategy": "recursive",       // fixed / sentence / recursive / qa，默认 recursive
   "chunkSize": 500,                   // 50 ~ 4000
   "chunkOverlap": 80                  // 0 ~ chunkSize-1
@@ -545,7 +537,7 @@ knowact:
 // KnowledgeBase
 {
   "id": 1, "tenantId": 1, "name": "产品与课程知识库", "description": "...",
-  "embeddingModel": "local-hash-512", "chunkStrategy": "recursive",
+  "embeddingModel": "text-embedding-v3", "chunkStrategy": "recursive",
   "chunkSize": 500, "chunkOverlap": 80, "docCount": 8, "chunkCount": 11,
   "createdBy": 1, "createdAt": "2026-12-26T12:38:30", "updatedAt": "2026-12-26T12:38:30"
 }
@@ -562,7 +554,7 @@ knowact:
 {
   "id": 6, "kbId": 1, "docId": 5, "tenantId": 1, "chunkIndex": 0,
   "content": "# 售后服务政策 ...", "charCount": 468,
-  "embeddingModel": "local-hash-512", "dim": 512,
+  "embeddingModel": "text-embedding-v3", "dim": 1024,
   "metadata": "{\"docName\":\"售后服务政策.md\",\"fileType\":\"md\",\"strategy\":\"recursive\"}",
   "createdAt": "..."
 }
@@ -580,7 +572,7 @@ knowact:
 | 方法 | 路径 | 请求体 / 参数 | 返回 `data` |
 |---|---|---|---|
 | POST | `/internal/retrieve` | `RetrieveRequest`：`tenantId`*、`kbIds`（空/缺省=租户下全部知识库）、`query`*、`topK`=5、`mode`=`hybrid`（`hybrid`/`vector`/`keyword`）、`vectorWeight`=0.6、`minScore`=0 | `List<RetrievedChunk>` |
-| POST | `/internal/eval/build-index` | `{"tenantId":1,"kbId":1,"embeddingModel":"local-hash-512","chunkStrategy":"fixed","chunkSize":150,"chunkOverlap":0}` | `{"indexKey":"a1b2c3d4e5f6","chunkCount":28,"dim":512,"embeddingModel":"local-hash-512","chunkStrategy":"fixed","chunkSize":150,"chunkOverlap":0}` |
+| POST | `/internal/eval/build-index` | `{"tenantId":1,"kbId":1,"embeddingModel":"text-embedding-v3","chunkStrategy":"fixed","chunkSize":150,"chunkOverlap":0}` | `{"indexKey":"a1b2c3d4e5f6","chunkCount":28,"dim":1024,"embeddingModel":"text-embedding-v3","chunkStrategy":"fixed","chunkSize":150,"chunkOverlap":0}` |
 | POST | `/internal/eval/search` | `{"indexKey":"a1b2c3d4e5f6","query":"问题","topK":5,"mode":"hybrid","vectorWeight":0.6}` | `List<RetrievedChunk>` |
 | GET | `/internal/embedding-models` | 无 | 同对外 `/api/knowledge/embedding-models` |
 | POST | `/internal/kb/qa-doc` | `{"tenantId":1,"kbId":1,"question":"问题","answer":"答案","title":"可选文档名"}` | `{"docId":9,"docName":"问题.md","status":"DONE","chunkCount":1}` |
@@ -806,8 +798,8 @@ knowact:
 {
   "datasetId": 1,
   "kbId": 1,                       // 可选，缺省使用数据集关联的知识库
-  "name": "local-hash-512 · recursive(500/80) · hybrid", // 可选，缺省自动生成
-  "embeddingModel": "local-hash-512", // 默认 local-hash-512；可选 local-hash-1024 / 外部模型
+  "name": "text-embedding-v3 · recursive(500/80) · hybrid", // 可选，缺省自动生成
+  "embeddingModel": "text-embedding-v3", // 默认 text-embedding-v3
   "chunkStrategy": "recursive",    // recursive / sentence / fixed / qa
   "chunkSize": 500,
   "chunkOverlap": 80,
@@ -819,20 +811,20 @@ knowact:
 // EvalRun
 {
   "id": 1, "tenantId": 1, "datasetId": 1, "kbId": 1,
-  "name": "local-hash-512 · recursive(500/80) · hybrid",
-  "embeddingModel": "local-hash-512", "chunkStrategy": "recursive",
+  "name": "text-embedding-v3 · recursive(500/80) · hybrid",
+  "embeddingModel": "text-embedding-v3", "chunkStrategy": "recursive",
   "chunkSize": 500, "chunkOverlap": 80, "topK": 5, "mode": "hybrid", "vectorWeight": 0.6,
   "chunkCount": 10, "qaCount": 30,
   "recallAtK": 1.0, "hitRate": 1.0, "mrr": 1.0, "keywordHitRate": 1.0, "avgLatencyMs": 7,
   "status": "DONE",               // RUNNING / DONE / FAILED
   "errorMsg": null,
-  "detail": "{\"indexKey\":\"...\",\"chunkCount\":10,\"dim\":512,\"topK\":5,\"mode\":\"hybrid\",\"vectorWeight\":0.6,\"questions\":[...]}", // JSON 字符串
+  "detail": "{\"indexKey\":\"...\",\"chunkCount\":10,\"dim\":1024,\"topK\":5,\"mode\":\"hybrid\",\"vectorWeight\":0.6,\"questions\":[...]}", // JSON 字符串
   "createdBy": 1, "createdAt": "..."
 }
 
 // detail 字段解析后的结构
 {
-  "indexKey": "a1b2c3d4e5f6", "chunkCount": 10, "dim": 512, "topK": 5, "mode": "hybrid", "vectorWeight": 0.6,
+  "indexKey": "a1b2c3d4e5f6", "chunkCount": 10, "dim": 1024, "topK": 5, "mode": "hybrid", "vectorWeight": 0.6,
   "questions": [
     {
       "qaId": 1, "question": "无理由退货的期限是多久？", "expectedAnswer": "...",
@@ -851,8 +843,8 @@ knowact:
     "qaCount": 30, "datasetCount": 1, "runCount": 4, "bestRecall": 1.0, "avgRecall": 1.0,
     "feedbackUp": 0, "feedbackDown": 1, "pendingQaCount": 0, "convertedQaCount": 1
   },
-  "runs": [ {"id":1,"name":"...","embeddingModel":"local-hash-512","chunkStrategy":"recursive","chunkSize":500,"topK":5,"mode":"hybrid","chunkCount":10,"recallAtK":1.0,"hitRate":1.0,"mrr":1.0,"keywordHitRate":1.0,"avgLatencyMs":7,"createdAt":"..."} ], // 最近 12 条 DONE，按时间正序
-  "modelCompare": [ {"label":"local-hash-512","recallAtK":1.0,"hitRate":0.9889,"mrr":0.9944,"runs":3} ],        // 按 Embedding 模型聚合
+  "runs": [ {"id":1,"name":"...","embeddingModel":"text-embedding-v3","chunkStrategy":"recursive","chunkSize":500,"topK":5,"mode":"hybrid","chunkCount":10,"recallAtK":1.0,"hitRate":1.0,"mrr":1.0,"keywordHitRate":1.0,"avgLatencyMs":7,"createdAt":"..."} ], // 最近 12 条 DONE，按时间正序
+  "modelCompare": [ {"label":"text-embedding-v3","recallAtK":1.0,"hitRate":0.9889,"mrr":0.9944,"runs":3} ],        // 按 Embedding 模型聚合
   "strategyCompare": [ {"label":"fixed · 150/0","recallAtK":1.0,"hitRate":0.9667,"mrr":0.9833,"runs":1} ],     // 按「策略 · 大小/重叠」聚合
   "feedbackTrend": [ {"date":"2026-12-13","up":0,"down":0}, ... ], // 最近 days 天，缺失日期补 0
   "pendingStatus": [ {"status":"PENDING","count":0}, {"status":"CONVERTED","count":1}, {"status":"REJECTED","count":0} ]
@@ -932,7 +924,7 @@ curl -N -X POST http://127.0.0.1:8080/api/ai/chat/stream \
 # 7. 运行一次检索评测（对比 fixed 150/0 分块策略）
 curl -s -X POST http://127.0.0.1:8080/api/eval/runs \
   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"datasetId":1,"kbId":1,"embeddingModel":"local-hash-512","chunkStrategy":"fixed","chunkSize":150,"chunkOverlap":0,"topK":5,"mode":"hybrid","vectorWeight":0.6}'
+  -d '{"datasetId":1,"kbId":1,"embeddingModel":"text-embedding-v3","chunkStrategy":"fixed","chunkSize":150,"chunkOverlap":0,"topK":5,"mode":"hybrid","vectorWeight":0.6}'
 
 # 8. 查看评测看板数据
 curl -s "http://127.0.0.1:8080/api/eval/dashboard?days=14" -H "Authorization: Bearer $TOKEN"
@@ -964,7 +956,7 @@ curl -s -X POST http://127.0.0.1:8080/api/ticket/2/follow-up \
 2. **服务启动顺序**：建议先启动 `ka-auth / ka-biz / ka-ticket / ka-knowledge`（等 10 秒左右完成注册与示例文档入库），再启动 `ka-ai / ka-eval / ka-gateway`；Feign 第一次调用前需确保目标服务已在 Nacos 注册。
 3. **Nacos 版本与命名空间**：本项目使用 Spring Cloud Alibaba 2025.0.0.0，客户端为 nacos-client 3.0.3，在本机 Nacos 2.1.0（Docker）上已实测注册发现与配置中心正常。注意：3.x 客户端在默认 `public` 命名空间下读取配置与老版本服务端不兼容（会得到空内容），因此公共配置放在自定义命名空间 `knowact`（`spring.cloud.nacos.config.namespace: knowact`）；服务注册发现仍使用默认命名空间。Nacos 地址与账号通过环境变量 `NACOS_SERVER_ADDR / NACOS_USERNAME / NACOS_PASSWORD` 配置（见 `.env.example`），修改后重新执行 `scripts/init-nacos-config.ps1` 并重启服务即可。
 4. **DeepSeek 调用失败**：检查 `DEEPSEEK_API_KEY` 是否在启动服务的终端中生效；前端会在对话气泡内展示 `error` 事件内容。
-5. **Embedding 说明**：DeepSeek 未提供 Embedding 接口，默认使用离线 `local-hash-512`，切换嵌入模型后建议对旧文档点击「重建索引」，评测则在内存中临时重建索引不受影响。
+5. **Embedding 说明**：DeepSeek 未提供 Embedding 接口，项目接入阿里云百炼 `text-embedding-v3`（OpenAI 兼容接口），需在 `.env` 配置 `EMBEDDING_API_KEY`。切换嵌入模型后需对旧文档点击「重建索引」，评测则在内存中临时重建索引不受影响。
 6. **重置演示数据**：重新执行 `sql/init.sql`，然后重启 `ka-knowledge` 即可重新导入示例文档；`t_ai_*`、`t_eval_*`、`t_ticket`、`t_feedback`、`t_pending_qa` 会一并清空。
 7. **工作目录**：`ka-knowledge` 的示例文档目录 `docs/samples` 与上传目录 `./data/uploads` 均相对启动工作目录，请从项目根目录启动（`scripts/start-all.ps1` 已设置 `-WorkingDirectory` 为项目根目录）。
 8. **网关提示 deprecated**：Spring Cloud Gateway 4.3.x 启动时会提示 `spring-cloud-gateway-server is deprecated`，不影响使用；升级到 Spring Cloud 2025.1+ 后可替换为 `spring-cloud-starter-gateway-server-webflux`。

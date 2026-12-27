@@ -695,7 +695,7 @@ public Mono&lt;Void&gt; filter(ServerWebExchange exchange, GatewayFilterChain ch
         </div>
 
         <h3>5.1 知识库配置：切片与向量模型都在知识库上</h3>
-        <p><code class="inline">t_knowledge_base</code> 每行保存一套切片与向量配置：<code class="inline">embedding_model</code>（默认 <code class="inline">local-hash-512</code>）、<code class="inline">chunk_strategy</code>（默认 <code class="inline">recursive</code>）、<code class="inline">chunk_size</code>（默认 500）、<code class="inline">chunk_overlap</code>（默认 80）。创建/修改知识库时 <code class="inline">KnowledgeService</code> 会做两件兜底：</p>
+        <p><code class="inline">t_knowledge_base</code> 每行保存一套切片与向量配置：<code class="inline">embedding_model</code>（默认 <code class="inline">text-embedding-v3</code>）、<code class="inline">chunk_strategy</code>（默认 <code class="inline">recursive</code>）、<code class="inline">chunk_size</code>（默认 500）、<code class="inline">chunk_overlap</code>（默认 80）。创建/修改知识库时 <code class="inline">KnowledgeService</code> 会做两件兜底：</p>
         <ul>
           <li>模型必须存在于 <code class="inline">EmbeddingService.listModels()</code>，否则报「不支持的 Embedding 模型」；</li>
           <li>参数钳制：<code class="inline">clampSize</code> 限制在 <b>50 ~ 4000</b>；<code class="inline">clampOverlap</code> 限制在 <b>0 ~ size-1</b>。文档级别可以覆盖知识库的策略/大小/重叠（<code class="inline">t_kb_document.strategy / chunk_size / chunk_overlap</code>），为空则用知识库的设置。</li>
@@ -767,7 +767,7 @@ public Mono&lt;Void&gt; filter(ServerWebExchange exchange, GatewayFilterChain ch
         </div>
         <p>另外 <code class="inline">POST /api/knowledge/chunk-preview</code>（<code class="inline">KnowledgeService.preview</code>）不落库，直接拿一段文本或已有文档的 <code class="inline">content</code> 跑一次 <code class="inline">TextChunker.chunk</code>，返回策略、size、overlap、切片数、总字数、平均/最大/最小字数以及每片内容（切片 id、内容、字数），前端「切片预览」弹窗就是调它。</p>
 
-        <h3>5.5 分词器 TextTokenizer：BM25 与本地向量共用</h3>
+        <h3>5.5 分词器 TextTokenizer：服务 BM25 关键词检索</h3>
         <div class="code"><div class="code-bar"><span class="fname">ka-knowledge/.../chunk/TextTokenizer.java（核心规则）</span><button class="copy">复制</button></div><pre><code data-lang="java">// 中文连续串：切成二元组（bigram），只有一个字时保留单字
 // 英文/数字连续串：整体转为小写作为一个 token
 // 标点等其它字符：作为分隔符
@@ -779,11 +779,8 @@ private static void flushCjk(StringBuilder sb, List&lt;String&gt; tokens) {
     sb.setLength(0);
 }</code></pre></div>
 
-        <h3>5.6 EmbeddingService：本地哈希向量 + 可选 OpenAI 兼容接口</h3>
-        <div class="grid g2">
-          <div class="card vl"><h4>local-hash-512 / local-hash-1024</h4><p>完全离线可用。对文本分词并统计词频 tf，每个 token 做哈希：<code class="inline">idx = floorMod(hashCode, dim)</code>，符号由 <code class="inline">(hashCode &gt;&gt;&gt; 16) &amp; 1</code> 决定 ±1，累加 <code class="inline">sign * (1 + ln(tf))</code>，最后 L2 归一化。本质是「特征哈希 + 词频权重」，虽然语义能力不如神经网络模型，但足以让相同关键词/相似片段的向量余弦高分，且零依赖、可离线评测。</p></div>
-          <div class="card accent"><h4>OpenAI 兼容 Embedding</h4><p>当配置了 <code class="inline">knowact.embedding.openai.name / base-url / api-key</code>（支持环境变量 <code class="inline">EMBEDDING_MODEL / EMBEDDING_BASE_URL / EMBEDDING_API_KEY</code>）时，模型列表会多出一个 <code class="inline">openai-compatible</code> 模型。调用时每 10 条一批 POST 到 <code class="inline">{baseUrl}/embeddings</code>，按返回的 <code class="inline">index</code> 排序还原顺序。可用于评测时对比「本地哈希 vs 真实 Embedding」。</p></div>
-        </div>
+        <h3>5.6 EmbeddingService：接入阿里云百炼 text-embedding-v3</h3>
+        <div class="card accent"><h4>OpenAI 兼容 Embedding</h4><p>配置 <code class="inline">knowact.embedding.openai.name / base-url / api-key</code>（环境变量 <code class="inline">EMBEDDING_MODEL / EMBEDDING_BASE_URL / EMBEDDING_API_KEY</code>，默认阿里云百炼 <code class="inline">text-embedding-v3</code> 与兼容接口地址）后，模型列表返回一个 <code class="inline">openai-compatible</code> 模型。调用时每 10 条一批 POST 到 <code class="inline">{baseUrl}/embeddings</code>，按返回的 <code class="inline">index</code> 排序还原顺序。<code class="inline">EMBEDDING_API_KEY</code> 未配置时模型列表为空，向量化会抛出明确错误提示。</p></div>
 
         <h3>5.7 混合检索引擎 RetrievalEngine（向量 + 关键词）</h3>
         <p><code class="inline">KnowledgeRetrievalService.retrieve()</code> 是运行时检索入口（被 ka-ai 的 Feign 调用）：先取当前租户的全部知识库，过滤出 <code class="inline">kbIds</code> 属于当前租户的知识库；再按 <code class="inline">tenant_id + kbIds</code> 查全部 <code class="inline">t_kb_chunk</code>；把每片存的 <code class="inline">embedding</code> JSON 解析回 <code class="inline">float[]</code>；按切片使用的模型缓存查询向量（同一模型只 embed 一次 query）；组装 <code class="inline">IndexChunk</code> 交给 <code class="inline">RetrievalEngine.search(...)</code>；最后按 <code class="inline">minScore</code> 过滤。若某片的 embedding 模型当前不可用或维度不匹配，该片向量置空（仍可参与关键词检索）。</p>
@@ -1242,7 +1239,7 @@ public Ticket assign(Long id, AssignRequest req) {
 
         <h3>9.2 一次评测的完整逻辑（EvalService.runEval，同步执行）</h3>
         <div class="steps">
-          <div class="step"><div class="n">1</div><div class="step-body"><b class="t">校验 + 确定参数</b><p>数据集存在且至少有 1 条 QA；kbId 默认用数据集关联的知识库；其余参数缺省值：<code class="inline">embeddingModel=local-hash-512</code>、<code class="inline">chunkStrategy=recursive</code>、<code class="inline">chunkSize=500</code>、<code class="inline">chunkOverlap=80</code>、<code class="inline">topK=5</code>、<code class="inline">mode=hybrid</code>、<code class="inline">vectorWeight=0.6</code>；没传名称则自动拼 <code class="inline">模型 · 策略(大小/重叠) · 模式</code>。</p></div></div>
+          <div class="step"><div class="n">1</div><div class="step-body"><b class="t">校验 + 确定参数</b><p>数据集存在且至少有 1 条 QA；kbId 默认用数据集关联的知识库；其余参数缺省值：<code class="inline">embeddingModel=text-embedding-v3</code>、<code class="inline">chunkStrategy=recursive</code>、<code class="inline">chunkSize=500</code>、<code class="inline">chunkOverlap=80</code>、<code class="inline">topK=5</code>、<code class="inline">mode=hybrid</code>、<code class="inline">vectorWeight=0.6</code>；没传名称则自动拼 <code class="inline">模型 · 策略(大小/重叠) · 模式</code>。</p></div></div>
           <div class="step"><div class="n">2</div><div class="step-body"><b class="t">先落一条 RUNNING 记录</b><p>写入 <code class="inline">t_eval_run</code>（status=RUNNING），这样即使后面失败也能在列表看到记录并定位错误。</p></div></div>
           <div class="step"><div class="n">3</div><div class="step-body"><b class="t">Feign 通知 ka-knowledge 建临时索引</b><p><code class="inline">knowledgeClient.buildIndex(BuildIndexReq)</code> → <code class="inline">POST /internal/eval/build-index</code>。ka-knowledge 用传入的策略/分块参数/模型，从文档 <code class="inline">content</code> 重新切片、向量化，返回 <code class="inline">indexKey / chunkCount / dim</code>。此过程不影响线上 <code class="inline">t_kb_chunk</code>。</p></div></div>
           <div class="step"><div class="n">4</div><div class="step-body"><b class="t">逐题检索 + 计时</b><p>对每条 QA 调 <code class="inline">POST /internal/eval/search</code>：<code class="inline">{ indexKey, query=question, topK, mode, vectorWeight }</code>，用 <code class="inline">System.nanoTime()</code> 记录单题耗时（毫秒）。</p></div></div>
@@ -1263,7 +1260,7 @@ chunkCount    = 临时索引的切片数</code></pre></div></div></div>
         <div class="note info"><b>对比实验怎么做？</b> 在「检索评测」页对同一个数据集反复点「运行评测」，每次只改一个变量：<br>
           · 对比分块策略：<code class="inline">recursive 500/80</code> vs <code class="inline">sentence 500/80</code> vs <code class="inline">fixed 500/80</code>；<br>
           · 对比分块大小：<code class="inline">300/50</code> vs <code class="inline">500/80</code> vs <code class="inline">800/100</code>；<br>
-          · 对比 Embedding：<code class="inline">local-hash-512</code> vs <code class="inline">local-hash-1024</code>（若配置了 OpenAI 兼容接口还可加真实模型）；<br>
+          · 对比 Embedding：当前统一使用阿里云百炼 <code class="inline">text-embedding-v3</code>，可重点对比不同分块策略与分块大小；<br>
           · 对比检索模式：<code class="inline">hybrid</code> vs <code class="inline">vector</code> vs <code class="inline">keyword</code>，或调整 <code class="inline">vectorWeight</code>。<br>
           跑完后在「评测看板」的模型对比 / 策略对比图里直接看平均 Recall@K、Hit@1、MRR。
         </div>

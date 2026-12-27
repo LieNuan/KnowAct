@@ -152,6 +152,23 @@ public class EvalService {
         return result;
     }
 
+    /**
+     * 评测未指定 Embedding 模型时的默认值：
+     * 取 ka-knowledge 返回的可用模型列表第一个（阿里云百炼 text-embedding-v3），
+     * 获取失败则回退 text-embedding-v3。
+     */
+    private String defaultEmbeddingModel() {
+        try {
+            var res = knowledgeClient.embeddingModels();
+            if (res != null && res.getData() != null && !res.getData().isEmpty()) {
+                return res.getData().get(0).getName();
+            }
+        } catch (Exception e) {
+            log.warn("获取默认 Embedding 模型失败：{}", e.getMessage());
+        }
+        return "text-embedding-v3";
+    }
+
     // ---------------- 评测运行 ----------------
 
     public EvalRun runEval(RunRequest req) {
@@ -162,7 +179,7 @@ public class EvalService {
             throw new BizException("评测集暂无题目，请先添加 QA");
         }
         Long kbId = req.getKbId() != null ? req.getKbId() : ds.getKbId();
-        String model = StringUtils.hasText(req.getEmbeddingModel()) ? req.getEmbeddingModel().trim() : "local-hash-512";
+        String model = StringUtils.hasText(req.getEmbeddingModel()) ? req.getEmbeddingModel().trim() : defaultEmbeddingModel();
         String strategy = StringUtils.hasText(req.getChunkStrategy()) ? req.getChunkStrategy().trim() : "recursive";
         int chunkSize = req.getChunkSize() == null ? 500 : req.getChunkSize();
         int chunkOverlap = req.getChunkOverlap() == null ? 80 : req.getChunkOverlap();

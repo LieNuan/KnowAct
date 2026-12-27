@@ -19,19 +19,23 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * 首次启动时把 docs/samples 下的示例文档导入种子知识库（已存在同名文档则跳过）
+ * 首次启动时把 docs/samples 下的示例文档导入种子知识库（已存在同名文档则跳过）。
+ * 实现 ApplicationRunner：Spring Boot 启动完成后会自动调用 run() 方法一次。
+ * 可通过 knowact.demo.enabled=false 关闭。
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor
+@RequiredArgsConstructor // 为 final 字段生成构造方法，由 Spring 注入
 public class DemoDataInitializer implements ApplicationRunner {
 
     private final KnowledgeBaseMapper kbMapper;
     private final KbDocumentMapper docMapper;
     private final IngestService ingestService;
 
+    /** 是否启用示例数据自动导入，默认 true */
     @Value("${knowact.demo.enabled:true}")
     private boolean enabled;
+    /** 示例文档目录，默认 docs/samples（相对项目根目录） */
     @Value("${knowact.demo-dir:docs/samples}")
     private String demoDir;
 
@@ -46,13 +50,20 @@ public class DemoDataInitializer implements ApplicationRunner {
             return;
         }
         try {
+            // 种子知识库 1（租户 1 星辰科技）：导入除“云帆学员服务说明.md”以外的 6 份文档
             ingestKb(dir, 1L, 1L, 1L, "云帆学员服务说明.md", true);
+            // 种子知识库 2（租户 2 云帆教育）：只导入“云帆学员服务说明.md”，用于演示多租户隔离
             ingestKb(dir, 2L, 2L, 5L, "云帆学员服务说明.md", false);
         } catch (Exception e) {
             log.error("演示数据初始化异常", e);
         }
     }
 
+    /**
+     * 把目录下符合条件的文件导入指定知识库。
+     *
+     * @param excludeYunfan true 表示排除云帆那份文件，false 表示只导入云帆那份文件
+     */
     private void ingestKb(Path dir, Long kbId, Long tenantId, Long createdBy, String yunfanFile, boolean excludeYunfan) {
         KnowledgeBase kb = kbMapper.findByIdInternal(kbId);
         if (kb == null) {
@@ -73,6 +84,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         }
         for (Path file : files) {
             String name = file.getFileName().toString();
+            // 已有同名文档就跳过（幂等，重启不会重复导入）
             if (docMapper.countByKbAndName(kbId, name) > 0) {
                 continue;
             }
@@ -91,6 +103,7 @@ public class DemoDataInitializer implements ApplicationRunner {
                 doc.setStatus("PENDING");
                 doc.setCreatedBy(createdBy);
                 docMapper.insert(doc);
+                // 启动阶段用同步入库，保证启动完成时示例数据已可检索
                 ingestService.ingestNow(doc.getId());
                 log.info("示例文档已导入 kbId={} name={}", kbId, name);
             } catch (Exception e) {
@@ -100,6 +113,7 @@ public class DemoDataInitializer implements ApplicationRunner {
         kbMapper.updateStats(kbId);
     }
 
+    /** 依次尝试几个可能的相对路径，找到实际存在的示例文档目录 */
     private Path resolveDir() {
         String[] candidates = {demoDir, "../docs/samples", "docs/samples", "../../docs/samples"};
         for (String c : candidates) {

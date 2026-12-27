@@ -207,7 +207,7 @@ const kbDialog = reactive({
   visible: false,
   isEdit: false,
   editId: null,
-  form: { name: '', description: '', embeddingModel: 'local-hash-512', chunkStrategy: 'recursive', chunkSize: 500, chunkOverlap: 80 }
+  form: { name: '', description: '', embeddingModel: 'text-embedding-v3', chunkStrategy: 'recursive', chunkSize: 500, chunkOverlap: 80 }
 })
 const textDialog = reactive({ visible: false, form: { name: '', content: '' } })
 const chunkDialog = reactive({
@@ -285,7 +285,7 @@ function openCreateKb() {
   kbDialog.form = {
     name: '',
     description: '',
-    embeddingModel: embeddingModels.value[0]?.name || 'local-hash-512',
+    embeddingModel: embeddingModels.value[0]?.name || 'text-embedding-v3',
     chunkStrategy: 'recursive',
     chunkSize: 500,
     chunkOverlap: 80

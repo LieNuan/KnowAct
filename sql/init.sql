@@ -56,7 +56,7 @@ CREATE TABLE t_knowledge_base (
     tenant_id BIGINT NOT NULL,
     name VARCHAR(100) NOT NULL,
     description VARCHAR(500),
-    embedding_model VARCHAR(64) NOT NULL DEFAULT 'local-hash-512',
+    embedding_model VARCHAR(64) NOT NULL DEFAULT 'text-embedding-v3',
     chunk_strategy VARCHAR(32) NOT NULL DEFAULT 'recursive' COMMENT 'fixed/sentence/recursive/qa',
     chunk_size INT NOT NULL DEFAULT 500,
     chunk_overlap INT NOT NULL DEFAULT 80,
@@ -335,8 +335,8 @@ INSERT INTO t_user (id, tenant_id, username, password, nickname, role) VALUES
 (6, 2, 'user2', '$2a$10$9RsdNSuxgbHG4RUZWuNnaO148HvVUWQkEfCJWgiNaiyLDFUnSmaqC', '李四', 'USER');
 
 INSERT INTO t_knowledge_base (id, tenant_id, name, description, embedding_model, chunk_strategy, chunk_size, chunk_overlap, created_by) VALUES
-(1, 1, '产品与课程知识库', '星辰科技产品手册、售后服务、课程信息、订单物流、会员积分等制度文档', 'local-hash-512', 'recursive', 500, 80, 1),
-(2, 2, '云帆学员服务知识库', '云帆教育学员服务制度（用于演示多租户隔离）', 'local-hash-512', 'recursive', 500, 80, 5);
+(1, 1, '产品与课程知识库', '星辰科技产品手册、售后服务、课程信息、订单物流、会员积分等制度文档', 'text-embedding-v3', 'recursive', 500, 80, 1),
+(2, 2, '云帆学员服务知识库', '云帆教育学员服务制度（用于演示多租户隔离）', 'text-embedding-v3', 'recursive', 500, 80, 5);
 
 INSERT INTO t_ai_tool (tool_key, display_name, description, service_name, params_hint, enabled, whitelisted) VALUES
 ('query_order', '查订单', '根据订单号查询订单状态、商品、金额与物流信息', 'ka-biz', 'orderNo', 1, 1),

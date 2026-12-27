@@ -1,7 +1,6 @@
 package com.knowact.knowledge.embedding;
 
 import com.knowact.common.exception.BizException;
-import com.knowact.knowledge.chunk.TextTokenizer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -12,83 +11,86 @@ import org.springframework.web.client.RestClient;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * 向量化服务：
- * - local-hash-512 / local-hash-1024：本地哈希向量（离线可用，无需外部 Embedding 服务）
- * - 配置 knowact.embedding.openai.* 后可接入任意 OpenAI 兼容 Embedding 接口（如通义 text-embedding-v3、BGE-M3）
+ * 向量化服务：接入阿里云百炼 text-embedding-v3（OpenAI 兼容接口，需在 .env 配置 EMBEDDING_API_KEY）。
+ * 也可配置任意其他 OpenAI 兼容 Embedding 接口（如 BGE-M3）。
  */
 @Slf4j
 @Service
 public class EmbeddingService {
 
+    /** 模型信息：名称、提供方、维度、说明（维度 0 表示需要调用外部接口才知道） */
     public record ModelInfo(String name, String provider, int dim, String description) {
     }
 
-    private static final Map<String, Integer> LOCAL_MODELS = Map.of(
-            "local-hash-512", 512,
-            "local-hash-1024", 1024
+    /** 已知外部模型的默认向量维度（仅用于列表展示，实际维度以接口返回为准） */
+    private static final Map<String, Integer> EXTERNAL_DIMS = Map.of(
+            "text-embedding-v3", 1024
     );
 
-    @Value("${knowact.embedding.openai.name:}")
+    /** 外部 Embedding 配置（来自 application.yml / .env） */
+    @Value("${knowact.embedding.openai.name:text-embedding-v3}")
     private String openaiName;
-    @Value("${knowact.embedding.openai.base-url:}")
+    @Value("${knowact.embedding.openai.base-url:https://dashscope.aliyuncs.com/compatible-mode/v1}")
     private String openaiBaseUrl;
     @Value("${knowact.embedding.openai.api-key:}")
     private String openaiApiKey;
 
+    /** Spring 提供的 HTTP 客户端，用来调用外部 Embedding 接口 */
     private final RestClient restClient = RestClient.create();
 
+    /** 外部 Embedding 是否配置完整（模型名、接口地址、API Key 都不为空） */
+    private boolean isConfigured() {
+        return StringUtils.hasText(openaiName) && StringUtils.hasText(openaiBaseUrl) && StringUtils.hasText(openaiApiKey);
+    }
+
+    /**
+     * 列出所有可用模型。
+     * 配置完整时返回阿里云百炼 text-embedding-v3（前端模型下拉框默认取第一个）；
+     * 未配置 API Key 时返回空列表。
+     */
     public List<ModelInfo> listModels() {
-        List<ModelInfo> models = new ArrayList<>();
-        models.add(new ModelInfo("local-hash-512", "local", 512, "本地哈希向量（字符二元组，512 维，离线可用）"));
-        models.add(new ModelInfo("local-hash-1024", "local", 1024, "本地哈希向量（字符二元组，1024 维，离线可用）"));
-        if (StringUtils.hasText(openaiName) && StringUtils.hasText(openaiBaseUrl) && StringUtils.hasText(openaiApiKey)) {
-            models.add(new ModelInfo(openaiName, "openai-compatible", 0, "OpenAI 兼容 Embedding 接口：" + openaiBaseUrl));
+        if (!isConfigured()) {
+            return List.of();
         }
-        return models;
+        int dim = EXTERNAL_DIMS.getOrDefault(openaiName, 0);
+        return List.of(new ModelInfo(openaiName, "openai-compatible", dim, "OpenAI 兼容 Embedding 接口：" + openaiBaseUrl));
     }
 
+    /** 判断模型名是否可用 */
     public boolean exists(String model) {
-        return model != null && listModels().stream().anyMatch(m -> m.name().equals(model));
+        return isConfigured() && model != null && model.equals(openaiName);
     }
 
+    /** 默认向量模型：阿里云百炼 text-embedding-v3 */
+    public String defaultModel() {
+        if (!isConfigured()) {
+            throw new BizException("未配置 Embedding 服务，请在 .env 中配置 EMBEDDING_API_KEY");
+        }
+        return openaiName;
+    }
+
+    /**
+     * 批量把文本转成向量：返回列表与输入文本一一对应。
+     * 只支持配置的 OpenAI 兼容 Embedding 模型（阿里云百炼 text-embedding-v3）。
+     */
     public List<float[]> embed(String model, List<String> texts) {
         if (texts == null || texts.isEmpty()) {
             return List.of();
         }
-        if (LOCAL_MODELS.containsKey(model)) {
-            return localEmbed(texts, LOCAL_MODELS.get(model));
+        if (!isConfigured()) {
+            throw new BizException("未配置 Embedding 服务，请在 .env 中配置 EMBEDDING_API_KEY");
         }
-        if (StringUtils.hasText(openaiName) && model.equals(openaiName)) {
-            return openaiEmbed(model, texts);
+        if (!openaiName.equals(model)) {
+            throw new BizException("不支持的 Embedding 模型：" + model);
         }
-        throw new BizException("不支持的 Embedding 模型：" + model);
+        return openaiEmbed(model, texts);
     }
 
-    private List<float[]> localEmbed(List<String> texts, int dim) {
-        List<float[]> vectors = new ArrayList<>(texts.size());
-        for (String text : texts) {
-            float[] vec = new float[dim];
-            Map<String, Integer> tf = new HashMap<>();
-            for (String token : TextTokenizer.tokenize(text)) {
-                tf.merge(token, 1, Integer::sum);
-            }
-            for (Map.Entry<String, Integer> e : tf.entrySet()) {
-                int h = e.getKey().hashCode();
-                int idx = Math.floorMod(h, dim);
-                float sign = ((h >>> 16) & 1) == 0 ? 1f : -1f;
-                vec[idx] += sign * (1f + (float) Math.log(e.getValue()));
-            }
-            normalize(vec);
-            vectors.add(vec);
-        }
-        return vectors;
-    }
-
+    /** 调用 OpenAI 兼容的 /embeddings 接口，每 10 条一批发送，按返回的 index 排序后组装向量 */
     private List<float[]> openaiEmbed(String model, List<String> texts) {
         List<float[]> result = new ArrayList<>();
         int batchSize = 10;
@@ -115,6 +117,7 @@ public class EmbeddingService {
                         items.add(item);
                     }
                 }
+                // 接口返回顺序不保证与输入一致，按 index 字段排序
                 items.sort(Comparator.comparingInt(item -> ((Number) item.getOrDefault("index", 0)).intValue()));
                 for (Map<String, Object> item : items) {
                     if (!(item.get("embedding") instanceof List<?> arr)) {
@@ -136,25 +139,12 @@ public class EmbeddingService {
         return result;
     }
 
+    /** 拼接外部接口地址：去掉 base-url 末尾斜杠，没有 /embeddings 后缀就补上 */
     private String embeddingsUrl() {
         String base = openaiBaseUrl.trim();
         while (base.endsWith("/")) {
             base = base.substring(0, base.length() - 1);
         }
         return base.endsWith("/embeddings") ? base : base + "/embeddings";
-    }
-
-    private static void normalize(float[] vec) {
-        double sum = 0;
-        for (float v : vec) {
-            sum += v * v;
-        }
-        if (sum <= 0) {
-            return;
-        }
-        float norm = (float) Math.sqrt(sum);
-        for (int i = 0; i < vec.length; i++) {
-            vec[i] /= norm;
-        }
     }
 }

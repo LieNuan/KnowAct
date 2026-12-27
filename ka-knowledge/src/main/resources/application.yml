@@ -1,14 +1,17 @@
 server:
+  # 本服务端口，网关路由 /api/knowledge/** 会转发到 lb://ka-knowledge
   port: 9001
 
 spring:
   application:
+    # 服务名，注册到 Nacos 后 ka-ai / ka-eval 通过 OpenFeign 用这个名字调用 /internal/**
     name: ka-knowledge
   config:
     # 公共配置（数据源、Redis、JWT、MyBatis、日志）来自 Nacos；本文件只保留服务私有配置
     import: "nacos:knowact-common.yaml?group=DEFAULT_GROUP&refreshEnabled=true"
   servlet:
     multipart:
+      # 上传文件大小限制：单文件 30MB，整个请求 35MB
       max-file-size: 30MB
       max-request-size: 35MB
   cloud:
@@ -27,13 +30,15 @@ spring:
         ip: 127.0.0.1
 
 knowact:
+  # 上传文件的保存目录（相对启动工作目录，即项目根目录）
   upload-dir: ./data/uploads
   demo:
+    # 是否在启动时自动导入 docs/samples 下的示例文档
     enabled: true
   demo-dir: docs/samples
   embedding:
-    # 可选：配置后即可使用 OpenAI 兼容的 Embedding 接口参与评测对比
+    # 阿里云百炼 text-embedding-v3（OpenAI 兼容接口），API Key 从 .env 的 EMBEDDING_API_KEY 注入
     openai:
-      name: ${EMBEDDING_MODEL:}
-      base-url: ${EMBEDDING_BASE_URL:}
+      name: ${EMBEDDING_MODEL:text-embedding-v3}
+      base-url: ${EMBEDDING_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode/v1}
       api-key: ${EMBEDDING_API_KEY:}

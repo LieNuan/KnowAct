@@ -1,21 +1,27 @@
 server:
+  # 本服务端口，网关路由 /api/ticket/** 会转发到 lb://ka-ticket
   port: 9003
 
 spring:
   application:
+    # 服务名，注册到 Nacos 后 ka-ai 用这个名字通过 OpenFeign 调 /internal/ticket/create
     name: ka-ticket
   config:
+    # 从 Nacos 配置中心导入公共配置（数据源、Redis、JWT 密钥、MyBatis、日志级别等）
     import: "nacos:knowact-common.yaml?group=DEFAULT_GROUP&refreshEnabled=true"
   cloud:
     nacos:
       config:
+        # Nacos 地址与账号，来自根目录 .env 加载的环境变量
         server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
         username: ${NACOS_USERNAME}
         password: ${NACOS_PASSWORD}
         group: DEFAULT_GROUP
+        # 公共配置放在自定义命名空间 knowact 下
         namespace: knowact
         file-extension: yaml
       discovery:
+        # 服务注册发现配置
         server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
         username: ${NACOS_USERNAME}
         password: ${NACOS_PASSWORD}
