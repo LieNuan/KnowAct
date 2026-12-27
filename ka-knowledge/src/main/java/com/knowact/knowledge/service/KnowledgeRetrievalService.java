@@ -1,6 +1,5 @@
 package com.knowact.knowledge.service;
 
-import com.knowact.common.util.JsonUtil;
 import com.knowact.knowledge.embedding.EmbeddingService;
 import com.knowact.knowledge.entity.KbChunk;
 import com.knowact.knowledge.entity.KnowledgeBase;
@@ -11,6 +10,10 @@ import com.knowact.knowledge.retrieval.RetrievalEngine;
 import com.knowact.knowledge.retrieval.RetrievedChunk;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.document.Document;
+import org.springframework.ai.vectorstore.SearchRequest;
+import org.springframework.ai.vectorstore.SimpleVectorStore;
+import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -21,7 +24,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * 运行时检索：读取 t_kb_chunk 中的已存切片做「向量 + 关键词」混合检索。
+ * 运行时检索：MySQL 读取切片原文做 BM25，Spring AI SimpleVectorStore 做内存向量检索，
+ * 最后交给 RetrievalEngine 融合排序。
  * 由 /internal/retrieve 调用（ka-ai 的问答流程和 search_knowledge 工具）。
  */
 @Slf4j
@@ -32,6 +36,7 @@ public class KnowledgeRetrievalService {
     private final KnowledgeBaseMapper kbMapper;
     private final KbChunkMapper chunkMapper;
     private final EmbeddingService embeddingService;
+    private final SimpleVectorStore vectorStore;
 
     /**
      * 检索入口。
@@ -62,43 +67,66 @@ public class KnowledgeRetrievalService {
         if (ids.isEmpty()) {
             return List.of();
         }
-        // 3. 把这些知识库下的切片全部查出来（SQL 里 left join 文档表带出 doc_name）
+        // 3. 从 MySQL 读取切片原文与元数据（向量不存 MySQL）
         List<KbChunk> chunks = chunkMapper.listByKbIds(tenantId, ids);
         if (chunks.isEmpty()) {
             return List.of();
         }
 
-        // 4. 把数据库切片转成检索引擎需要的 IndexChunk，同时按 Embedding 模型缓存查询向量
-        Map<String, float[]> queryVectors = new HashMap<>();
-        List<IndexChunk> corpus = new ArrayList<>(chunks.size());
-        for (KbChunk c : chunks) {
-            String model = c.getEmbeddingModel();
-            float[] vec = null;
-            if (c.getEmbedding() != null && !c.getEmbedding().isBlank()) {
-                try {
-                    // 数据库里的向量是 JSON 字符串，解析回 float[]
-                    vec = JsonUtil.parse(c.getEmbedding(), float[].class);
-                } catch (Exception ignore) {
-                    vec = null;
+        // 4. 通过 SimpleVectorStore 计算每个切片的向量余弦得分
+        Map<Long, Double> vectorScores = new HashMap<>();
+        boolean keywordOnly = "keyword".equalsIgnoreCase(mode);
+        if (!keywordOnly) {
+            FilterExpressionBuilder filterBuilder = new FilterExpressionBuilder();
+            FilterExpressionBuilder.Op filter = filterBuilder.eq("tenantId", tenantId);
+            if (!ids.isEmpty()) {
+                filter = filterBuilder.and(filter, filterBuilder.in("kbId", new ArrayList<Object>(ids)));
+            }
+            SearchRequest request = SearchRequest.builder()
+                    .query(query)
+                    .topK(Math.max(chunks.size(), 1))
+                    .similarityThresholdAll()
+                    .filterExpression(filter.build())
+                    .build();
+            List<Document> hits = vectorStore.similaritySearch(request);
+            if (hits != null) {
+                for (Document hit : hits) {
+                    Long chunkId = toLong(hit.getMetadata().get("chunkId"));
+                    if (chunkId != null) {
+                        double score = hit.getScore() == null ? 0 : hit.getScore();
+                        vectorScores.put(chunkId, Math.max(0, score));
+                    }
                 }
             }
-            // 同一个模型只算一次查询向量；如果切片向量和查询向量维度对不上，就放弃向量分（只用关键词）
-            if (vec != null && model != null && embeddingService.exists(model) && !queryVectors.containsKey(model)) {
-                queryVectors.put(model, embeddingService.embed(model, List.of(query)).get(0));
-            }
-            float[] qv = model == null ? null : queryVectors.get(model);
-            if (vec != null && (qv == null || qv.length != vec.length)) {
-                vec = null;
-            }
-            corpus.add(new IndexChunk(c.getId(), c.getDocId(), c.getDocName(), c.getKbId(),
-                    c.getChunkIndex() == null ? 0 : c.getChunkIndex(), c.getContent(), vec, model));
         }
-        // 5. 交给检索引擎打分排序
-        List<RetrievedChunk> results = RetrievalEngine.search(corpus, queryVectors, query, Math.max(1, topK), mode, vectorWeight);
-        // 6. 按最低分阈值过滤
+
+        // 5. 组装检索引擎语料（向量得分已由 SimpleVectorStore 算好，这里不再需要 float[] 向量）
+        List<IndexChunk> corpus = new ArrayList<>(chunks.size());
+        for (KbChunk c : chunks) {
+            corpus.add(new IndexChunk(c.getId(), c.getDocId(), c.getDocName(), c.getKbId(),
+                    c.getChunkIndex() == null ? 0 : c.getChunkIndex(), c.getContent(), null, c.getEmbeddingModel()));
+        }
+        // 6. BM25 + 向量得分融合排序
+        List<RetrievedChunk> results = RetrievalEngine.searchWithVectorScores(
+                corpus, vectorScores, query, Math.max(1, topK), mode, vectorWeight);
+        // 7. 按最低分阈值过滤
         if (minScore > 0) {
             return results.stream().filter(r -> r.getScore() >= minScore).toList();
         }
         return results;
+    }
+
+    private Long toLong(Object value) {
+        if (value instanceof Number n) {
+            return n.longValue();
+        }
+        if (value != null) {
+            try {
+                return Long.parseLong(String.valueOf(value));
+            } catch (Exception ignore) {
+                return null;
+            }
+        }
+        return null;
     }
 }

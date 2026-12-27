@@ -8,7 +8,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * 混合检索引擎：BM25 关键词检索 + 向量余弦检索，按权重融合。
@@ -27,6 +26,8 @@ public class RetrievalEngine {
     private static final double B = 0.75;
 
     /**
+     * 内存向量检索版本（评测临时索引使用）：切片自带向量，按查询向量现场计算余弦。
+     *
      * @param corpus       切片语料
      * @param queryVectors 按 Embedding 模型缓存的查询向量
      * @param query        查询文本
@@ -39,6 +40,46 @@ public class RetrievalEngine {
         if (corpus == null || corpus.isEmpty() || query == null || query.isBlank()) {
             return List.of();
         }
+        int n = corpus.size();
+        double[] vecScores = new double[n];
+        for (int i = 0; i < n; i++) {
+            IndexChunk c = corpus.get(i);
+            float[] qv = c.getEmbeddingModel() == null ? null : queryVectors.get(c.getEmbeddingModel());
+            if (qv != null && c.getVector() != null && qv.length == c.getVector().length) {
+                vecScores[i] = Math.max(0, cosine(qv, c.getVector()));
+            }
+        }
+        return searchWithScores(corpus, query, topK, mode, vectorWeight, vecScores);
+    }
+
+    /**
+     * Redis 向量检索版本（运行时检索使用）：向量得分已经由 Redis 向量索引算好，
+     * 这里只负责 BM25 关键词打分与混合融合。
+     *
+     * @param vectorScores chunkId -> 向量余弦得分（0~1）
+     */
+    public static List<RetrievedChunk> searchWithVectorScores(List<IndexChunk> corpus,
+                                                              Map<Long, Double> vectorScores,
+                                                              String query, int topK,
+                                                              String mode, double vectorWeight) {
+        if (corpus == null || corpus.isEmpty() || query == null || query.isBlank()) {
+            return List.of();
+        }
+        double[] vecScores = new double[corpus.size()];
+        for (int i = 0; i < corpus.size(); i++) {
+            Long chunkId = corpus.get(i).getChunkId();
+            if (chunkId != null && vectorScores != null) {
+                vecScores[i] = Math.max(0, vectorScores.getOrDefault(chunkId, 0.0));
+            }
+        }
+        return searchWithScores(corpus, query, topK, mode, vectorWeight, vecScores);
+    }
+
+    /**
+     * 公共打分流程：BM25 关键词得分 + 传入的向量得分 -> 按模式融合 -> 排序取 TopK。
+     */
+    private static List<RetrievedChunk> searchWithScores(List<IndexChunk> corpus, String query, int topK,
+                                                         String mode, double vectorWeight, double[] vecScores) {
         int n = corpus.size();
         // 1. 查询分词，并统计每个词在查询里出现的次数（qtf）
         List<String> queryTokens = TextTokenizer.tokenize(query);
@@ -102,17 +143,7 @@ public class RetrievalEngine {
             }
         }
 
-        // 4. 计算每个切片的向量余弦得分（负值截断为 0）
-        double[] vecScores = new double[n];
-        for (int i = 0; i < n; i++) {
-            IndexChunk c = corpus.get(i);
-            float[] qv = c.getEmbeddingModel() == null ? null : queryVectors.get(c.getEmbeddingModel());
-            if (qv != null && c.getVector() != null && qv.length == c.getVector().length) {
-                vecScores[i] = Math.max(0, cosine(qv, c.getVector()));
-            }
-        }
-
-        // 5. 按模式融合得分，组装结果
+        // 4. 按模式融合得分，组装结果
         String m = mode == null ? "hybrid" : mode.toLowerCase();
         List<RetrievedChunk> results = new ArrayList<>();
         for (int i = 0; i < n; i++) {
@@ -134,7 +165,7 @@ public class RetrievalEngine {
             results.add(new RetrievedChunk(c.getChunkId(), c.getDocId(), c.getDocName(), c.getKbId(),
                     c.getChunkIndex(), c.getContent(), round(score), round(v), round(k)));
         }
-        // 6. 按得分从高到低排序，只取前 topK 条
+        // 5. 按得分从高到低排序，只取前 topK 条
         results.sort(Comparator.comparingDouble(RetrievedChunk::getScore).reversed());
         return results.size() > topK ? new ArrayList<>(results.subList(0, topK)) : results;
     }

@@ -20,6 +20,7 @@ import com.knowact.knowledge.mapper.KbDocumentMapper;
 import com.knowact.knowledge.mapper.KnowledgeBaseMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.vectorstore.SimpleVectorStore;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -59,6 +60,7 @@ public class KnowledgeService {
     private final KbChunkMapper chunkMapper;
     private final IngestService ingestService;
     private final EmbeddingService embeddingService;
+    private final SimpleVectorStore vectorStore;
 
     /** 上传文件保存目录，来自 application.yml 的 knowact.upload-dir */
     @Value("${knowact.upload-dir:./data/uploads}")
@@ -138,9 +140,10 @@ public class KnowledgeService {
         return kbMapper.findById(id, kb.getTenantId());
     }
 
-    /** 删除知识库：先删切片、再删文档、最后删知识库本身 */
+    /** 删除知识库：先删内存向量、再删切片、文档、知识库本身 */
     public void deleteBase(Long id) {
         KnowledgeBase kb = getBase(id);
+        vectorStore.delete(chunkMapper.listIdsByKbId(kb.getId()).stream().map(String::valueOf).toList());
         chunkMapper.deleteByKbId(kb.getId());
         docMapper.deleteByKbId(kb.getId());
         kbMapper.delete(kb.getId(), kb.getTenantId());
@@ -246,9 +249,10 @@ public class KnowledgeService {
         return docMapper.findById(doc.getId(), kb.getTenantId());
     }
 
-    /** 删除文档：删切片、删文档、刷新知识库的文档数/切片数统计 */
+    /** 删除文档：删内存向量、切片、文档，刷新知识库的文档数/切片数统计 */
     public void deleteDocument(Long id) {
         KbDocument doc = requireDocument(id);
+        vectorStore.delete(chunkMapper.listByDocId(id).stream().map(c -> String.valueOf(c.getId())).toList());
         chunkMapper.deleteByDocId(id);
         docMapper.delete(id, doc.getTenantId());
         kbMapper.updateStats(doc.getKbId());

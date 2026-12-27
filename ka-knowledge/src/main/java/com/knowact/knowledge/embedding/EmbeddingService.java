@@ -73,6 +73,15 @@ public class EmbeddingService {
         return openaiName;
     }
 
+    /** 查询指定模型的向量维度，未知模型返回 0 */
+    public int dimension(String model) {
+        return listModels().stream()
+                .filter(m -> m.name().equals(model))
+                .mapToInt(ModelInfo::dim)
+                .findFirst()
+                .orElse(0);
+    }
+
     /**
      * 批量把文本转成向量：返回列表与输入文本一一对应。
      * 只支持配置的 OpenAI 兼容 Embedding 模型（阿里云百炼 text-embedding-v3）。

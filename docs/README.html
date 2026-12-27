@@ -529,6 +529,10 @@ h2:hover .anchor, h3:hover .anchor { opacity: 1; }
 <td>Spring Data Redis（StringRedisTemplate）</td>
 </tr>
 <tr>
+<td>向量存储</td>
+<td>Spring AI <code>SimpleVectorStore</code>（内存向量库，演示项目使用）</td>
+</tr>
+<tr>
 <td>文档解析</td>
 <td>Apache PDFBox 3.0.5（PDF）、Apache POI 5.4.1（docx）、UTF-8 文本（md/txt）</td>
 </tr>
@@ -576,7 +580,7 @@ h2:hover .anchor, h3:hover .anchor { opacity: 1; }
 <li>JDK 21+、Maven 3.9+</li>
 <li>Node.js 18+（推荐 20/24）</li>
 <li>MySQL 8 已启动（库名 <code>knowact</code>，连接信息通过环境变量配置）</li>
-<li>Redis 已启动（默认端口 6379，密码通过环境变量配置）</li>
+<li>Redis 已启动（默认端口 6379，密码通过环境变量配置；用于 ka-ai 会话上下文缓存）</li>
 <li>Nacos 已启动（默认 <code>127.0.0.1:8848</code>，账号密码通过环境变量配置）</li>
 <li><code>DEEPSEEK_API_KEY</code> 已配置（DeepSeek API Key，AI 问答功能需要）</li>
 </ul>
@@ -706,7 +710,7 @@ npm run build      <span class="hljs-comment"># 产物在 knowact-web/dist</span
 </tr>
 <tr>
 <td>向量化</td>
-<td><code>embedding/EmbeddingService.java</code>：接入阿里云百炼 <code>text-embedding-v3</code>（OpenAI 兼容接口，需配置 <code>EMBEDDING_API_KEY</code>）</td>
+<td><code>embedding/EmbeddingService.java</code>：接入阿里云百炼 <code>text-embedding-v3</code>；通过 <code>BailianEmbeddingModel</code> 适配为 Spring AI <code>EmbeddingModel</code>，向量写入 <code>SimpleVectorStore</code></td>
 </tr>
 <tr>
 <td>入库流水线与状态机</td>
@@ -714,7 +718,7 @@ npm run build      <span class="hljs-comment"># 产物在 knowact-web/dist</span
 </tr>
 <tr>
 <td>切片与向量元数据</td>
-<td>表 <code>t_kb_chunk</code>（<code>kb_id</code>、<code>doc_id</code>、<code>tenant_id</code>、<code>chunk_index</code>、<code>embedding_model</code>、<code>dim</code>、<code>metadata</code>）</td>
+<td>MySQL 表 <code>t_kb_chunk</code> 存切片原文与元数据；<code>SimpleVectorStore</code> 在内存中保存 Document 与向量，服务启动时由 <code>VectorStoreInitializer</code> 从 MySQL 切片重建</td>
 </tr>
 <tr>
 <td>示例文档自动导入</td>
@@ -756,7 +760,7 @@ npm run build      <span class="hljs-comment"># 产物在 knowact-web/dist</span
 </thead>
 <tbody><tr>
 <td>BM25 + 向量余弦融合</td>
-<td><code>ka-knowledge/.../retrieval/RetrievalEngine.java</code>（关键词得分 <code>bm25/(bm25+10)</code>，向量得分取余弦，<code>score = vectorWeight * vec + (1-vectorWeight) * kw</code>）</td>
+<td>MySQL 切片原文计算 BM25 + <code>SimpleVectorStore.similaritySearch</code> 内存向量得分（按 tenantId/kbId 过滤），<code>RetrievalEngine</code> 按 <code>score = vectorWeight * vec + (1-vectorWeight) * kw</code> 融合</td>
 </tr>
 <tr>
 <td>中文分词</td>
@@ -1002,7 +1006,7 @@ RESOLVED --回访(不满意)--&gt; PROCESSING(重新处理)
 </tr>
 <tr>
 <td><code>t_kb_chunk</code></td>
-<td>知识切片（内容、向量 JSON、模型、维度、元数据 JSON）</td>
+<td>知识切片（内容、模型、维度、元数据 JSON；向量存 SimpleVectorStore 内存）</td>
 </tr>
 <tr>
 <td><code>t_ai_session</code> / <code>t_ai_message</code></td>
@@ -1138,7 +1142,7 @@ RESOLVED --回访(不满意)--&gt; PROCESSING(重新处理)
 <tr>
 <td><code>KNOWACT_REDIS_HOST</code> / <code>KNOWACT_REDIS_PORT</code></td>
 <td>默认 <code>127.0.0.1</code> / <code>6379</code></td>
-<td>ka-ai（其余服务仅占位）</td>
+<td>ka-ai</td>
 <td>Redis 地址、端口</td>
 </tr>
 <tr>
@@ -2224,7 +2228,7 @@ curl <span class="hljs-attr">-s</span> <span class="hljs-attr">-X</span> POST ht
 <li><strong>服务启动顺序</strong>：建议先启动 <code>ka-auth / ka-biz / ka-ticket / ka-knowledge</code>（等 10 秒左右完成注册与示例文档入库），再启动 <code>ka-ai / ka-eval / ka-gateway</code>；Feign 第一次调用前需确保目标服务已在 Nacos 注册。</li>
 <li><strong>Nacos 版本与命名空间</strong>：本项目使用 Spring Cloud Alibaba 2025.0.0.0，客户端为 nacos-client 3.0.3，在本机 Nacos 2.1.0（Docker）上已实测注册发现与配置中心正常。注意：3.x 客户端在默认 <code>public</code> 命名空间下读取配置与老版本服务端不兼容（会得到空内容），因此公共配置放在自定义命名空间 <code>knowact</code>（<code>spring.cloud.nacos.config.namespace: knowact</code>）；服务注册发现仍使用默认命名空间。Nacos 地址与账号通过环境变量 <code>NACOS_SERVER_ADDR / NACOS_USERNAME / NACOS_PASSWORD</code> 配置（见 <code>.env.example</code>），修改后重新执行 <code>scripts/init-nacos-config.ps1</code> 并重启服务即可。</li>
 <li><strong>DeepSeek 调用失败</strong>：检查 <code>DEEPSEEK_API_KEY</code> 是否在启动服务的终端中生效；前端会在对话气泡内展示 <code>error</code> 事件内容。</li>
-<li><strong>Embedding 说明</strong>：DeepSeek 未提供 Embedding 接口，项目接入阿里云百炼 <code>text-embedding-v3</code>（OpenAI 兼容接口），需在 <code>.env</code> 配置 <code>EMBEDDING_API_KEY</code>。切换嵌入模型后需对旧文档点击「重建索引」，评测则在内存中临时重建索引不受影响。</li>
+<li><strong>Embedding 说明</strong>：DeepSeek 未提供 Embedding 接口，项目接入阿里云百炼 <code>text-embedding-v3</code>（OpenAI 兼容接口），需在 <code>.env</code> 配置 <code>EMBEDDING_API_KEY</code>；向量存储在 Spring AI <code>SimpleVectorStore</code> 内存中，MySQL 只存切片原文与元数据。服务重启后 <code>VectorStoreInitializer</code> 会自动从 MySQL 切片重建内存向量；切换嵌入模型后需对旧文档点击「重建索引」，评测则在内存中临时重建索引不受影响。</li>
 <li><strong>重置演示数据</strong>：重新执行 <code>sql/init.sql</code>，然后重启 <code>ka-knowledge</code> 即可重新导入示例文档；<code>t_ai_*</code>、<code>t_eval_*</code>、<code>t_ticket</code>、<code>t_feedback</code>、<code>t_pending_qa</code> 会一并清空。</li>
 <li><strong>工作目录</strong>：<code>ka-knowledge</code> 的示例文档目录 <code>docs/samples</code> 与上传目录 <code>./data/uploads</code> 均相对启动工作目录，请从项目根目录启动（<code>scripts/start-all.ps1</code> 已设置 <code>-WorkingDirectory</code> 为项目根目录）。</li>
 <li><strong>网关提示 deprecated</strong>：Spring Cloud Gateway 4.3.x 启动时会提示 <code>spring-cloud-gateway-server is deprecated</code>，不影响使用；升级到 Spring Cloud 2025.1+ 后可替换为 <code>spring-cloud-starter-gateway-server-webflux</code>。</li>

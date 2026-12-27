@@ -98,7 +98,6 @@ CREATE TABLE t_kb_chunk (
     chunk_index INT NOT NULL,
     content TEXT NOT NULL,
     char_count INT NOT NULL DEFAULT 0,
-    embedding LONGTEXT COMMENT '向量 JSON 数组',
     embedding_model VARCHAR(64) NOT NULL,
     dim INT NOT NULL DEFAULT 0,
     metadata VARCHAR(1000) COMMENT 'JSON: {docName, fileType, strategy}',

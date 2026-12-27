@@ -63,6 +63,7 @@
 | AI | Spring AI 1.1.8（`ChatClient`、`@Tool` 注解、`ToolContext`、OpenAI 兼容 Chat 模型） |
 | 持久层 | MyBatis 3.0.5（注解 SQL + `<script>` 动态查询）、MySQL 8、HikariCP |
 | 缓存 | Spring Data Redis（StringRedisTemplate） |
+| 向量存储 | Spring AI `SimpleVectorStore`（内存向量库，演示项目使用） |
 | 文档解析 | Apache PDFBox 3.0.5（PDF）、Apache POI 5.4.1（docx）、UTF-8 文本（md/txt） |
 | 安全 | Hutool JWT（HS256）+ BCrypt 密码哈希 |
 | 前端 | Vue 3.5、Vite 6、Element Plus 2.9、ECharts 5.6、axios、vue-router |
@@ -108,7 +109,7 @@ KnowAct/
 - JDK 21+、Maven 3.9+
 - Node.js 18+（推荐 20/24）
 - MySQL 8 已启动（库名 `knowact`，连接信息通过环境变量配置）
-- Redis 已启动（默认端口 6379，密码通过环境变量配置）
+- Redis 已启动（默认端口 6379，密码通过环境变量配置；用于 ka-ai 会话上下文缓存）
 - Nacos 已启动（默认 `127.0.0.1:8848`，账号密码通过环境变量配置）
 - `DEEPSEEK_API_KEY` 已配置（DeepSeek API Key，AI 问答功能需要）
 
@@ -207,9 +208,9 @@ npm run build      # 产物在 knowact-web/dist
 | 解析 | `parser/DocumentParser.java`：PDFBox 解析 PDF、POI 解析 docx（段落 + 表格）、UTF-8 读取 md/txt |
 | 切片（4 种策略） | `chunk/TextChunker.java`、`chunk/ChunkStrategy.java` |
 | 切片预览（调参对比，不影响已入库切片） | `POST /api/knowledge/chunk-preview`（支持按 `docId` 或直接文本 `text`） |
-| 向量化 | `embedding/EmbeddingService.java`：接入阿里云百炼 `text-embedding-v3`（OpenAI 兼容接口，需配置 `EMBEDDING_API_KEY`） |
+| 向量化 | `embedding/EmbeddingService.java`：接入阿里云百炼 `text-embedding-v3`；通过 `BailianEmbeddingModel` 适配为 Spring AI `EmbeddingModel`，向量写入 `SimpleVectorStore` |
 | 入库流水线与状态机 | `service/IngestService.java`：`PENDING → PARSING → CHUNKING → EMBEDDING → DONE / FAILED`，异步执行 |
-| 切片与向量元数据 | 表 `t_kb_chunk`（`kb_id`、`doc_id`、`tenant_id`、`chunk_index`、`embedding_model`、`dim`、`metadata`） |
+| 切片与向量元数据 | MySQL 表 `t_kb_chunk` 存切片原文与元数据；`SimpleVectorStore` 在内存中保存 Document 与向量，服务启动时由 `VectorStoreInitializer` 从 MySQL 切片重建 |
 | 示例文档自动导入 | `init/DemoDataInitializer.java` |
 
 **切片策略说明**
@@ -225,7 +226,7 @@ npm run build      # 产物在 knowact-web/dist
 
 | 能力 | 代码位置 |
 |---|---|
-| BM25 + 向量余弦融合 | `ka-knowledge/.../retrieval/RetrievalEngine.java`（关键词得分 `bm25/(bm25+10)`，向量得分取余弦，`score = vectorWeight * vec + (1-vectorWeight) * kw`） |
+| BM25 + 向量余弦融合 | MySQL 切片原文计算 BM25 + `SimpleVectorStore.similaritySearch` 内存向量得分（按 tenantId/kbId 过滤），`RetrievalEngine` 按 `score = vectorWeight * vec + (1-vectorWeight) * kw` 融合 |
 | 中文分词 | `chunk/TextTokenizer.java`（中文连续串切二元组、英文/数字转小写词元） |
 | 运行时检索接口 | `POST /internal/retrieve`（ka-ai 通过 Feign 调用；`kbIds` 为空表示检索租户下全部知识库） |
 | 引用溯源 | `ka-ai/.../service/ChatService.java`：检索结果编号 `[1]..[n]` 写入系统提示词，回答后按是否包含 `[编号]` 标注 `used`，随消息持久化并在 SSE `done` 事件返回 |
@@ -344,7 +345,7 @@ RESOLVED --回访(不满意)--> PROCESSING(重新处理)
 | `t_tenant` / `t_user` | 租户、用户（角色 ADMIN / AGENT / USER，BCrypt 密码） |
 | `t_knowledge_base` | 知识库（租户、默认 Embedding 模型、默认切片策略/大小/重叠、文档与切片计数） |
 | `t_kb_document` | 文档（类型、路径、解析全文 `content`、状态、错误信息、字符数、切片数） |
-| `t_kb_chunk` | 知识切片（内容、向量 JSON、模型、维度、元数据 JSON） |
+| `t_kb_chunk` | 知识切片（内容、模型、维度、元数据 JSON；向量存 SimpleVectorStore 内存） |
 | `t_ai_session` / `t_ai_message` | AI 会话、消息（引用/工具调用 JSON、置信度、need_human、工单信息、耗时） |
 | `t_ai_tool` / `t_ai_tool_log` | 工具白名单配置、工具调用日志 |
 | `t_biz_order` / `t_biz_course` | 模拟订单、课程库存 |
@@ -388,7 +389,7 @@ spring:
 | 配置项 | 说明 |
 |---|---|
 | `spring.datasource.*` | MySQL 连接：`jdbc:mysql://${KNOWACT_DB_HOST:127.0.0.1}:${KNOWACT_DB_PORT:3306}/${KNOWACT_DB_NAME:knowact}`，用户名 `${KNOWACT_DB_USERNAME:root}`，密码 `${KNOWACT_DB_PASSWORD}`（必填） |
-| `spring.data.redis.*` | Redis 连接：host / port 可用 `${KNOWACT_REDIS_HOST:127.0.0.1}` / `${KNOWACT_REDIS_PORT:6379}` 覆盖，密码 `${KNOWACT_REDIS_PASSWORD}`（必填）；ka-ai 会话上下文缓存使用 |
+| `spring.data.redis.*` | Redis 连接：host / port 可用 `${KNOWACT_REDIS_HOST:127.0.0.1}` / `${KNOWACT_REDIS_PORT:6379}` 覆盖，密码 `${KNOWACT_REDIS_PASSWORD}`（必填）；ka-ai 会话缓存、ka-knowledge 向量检索使用 |
 | `knowact.jwt.secret / expire-hours` | 网关与各服务共享的 JWT 密钥 `${KNOWACT_JWT_SECRET}`（必填）与有效期 `${KNOWACT_JWT_EXPIRE_HOURS:168}` |
 | `mybatis.configuration.map-underscore-to-camel-case` | 下划线转驼峰 |
 | `logging.level.com.knowact` | 业务日志级别 |
@@ -409,7 +410,7 @@ spring:
 | `KNOWACT_DB_HOST` / `KNOWACT_DB_PORT` / `KNOWACT_DB_NAME` | 默认 `127.0.0.1` / `3306` / `knowact` | 依赖 MySQL 的服务 | 数据库地址、端口、库名 |
 | `KNOWACT_DB_USERNAME` | 默认 `root` | 依赖 MySQL 的服务 | MySQL 用户名 |
 | `KNOWACT_DB_PASSWORD` | 必填 | 依赖 MySQL 的服务 | MySQL 密码 |
-| `KNOWACT_REDIS_HOST` / `KNOWACT_REDIS_PORT` | 默认 `127.0.0.1` / `6379` | ka-ai（其余服务仅占位） | Redis 地址、端口 |
+| `KNOWACT_REDIS_HOST` / `KNOWACT_REDIS_PORT` | 默认 `127.0.0.1` / `6379` | ka-ai | Redis 地址、端口 |
 | `KNOWACT_REDIS_PASSWORD` | 必填 | ka-ai | Redis 密码 |
 | `KNOWACT_JWT_SECRET` | 必填（建议 ≥32 位随机串） | 全部服务 | 网关与各服务共享的 JWT 签名密钥，必须一致 |
 | `KNOWACT_JWT_EXPIRE_HOURS` | 默认 `168` | ka-auth（网关验签不校验时长） | Token 有效期（小时） |
@@ -956,7 +957,7 @@ curl -s -X POST http://127.0.0.1:8080/api/ticket/2/follow-up \
 2. **服务启动顺序**：建议先启动 `ka-auth / ka-biz / ka-ticket / ka-knowledge`（等 10 秒左右完成注册与示例文档入库），再启动 `ka-ai / ka-eval / ka-gateway`；Feign 第一次调用前需确保目标服务已在 Nacos 注册。
 3. **Nacos 版本与命名空间**：本项目使用 Spring Cloud Alibaba 2025.0.0.0，客户端为 nacos-client 3.0.3，在本机 Nacos 2.1.0（Docker）上已实测注册发现与配置中心正常。注意：3.x 客户端在默认 `public` 命名空间下读取配置与老版本服务端不兼容（会得到空内容），因此公共配置放在自定义命名空间 `knowact`（`spring.cloud.nacos.config.namespace: knowact`）；服务注册发现仍使用默认命名空间。Nacos 地址与账号通过环境变量 `NACOS_SERVER_ADDR / NACOS_USERNAME / NACOS_PASSWORD` 配置（见 `.env.example`），修改后重新执行 `scripts/init-nacos-config.ps1` 并重启服务即可。
 4. **DeepSeek 调用失败**：检查 `DEEPSEEK_API_KEY` 是否在启动服务的终端中生效；前端会在对话气泡内展示 `error` 事件内容。
-5. **Embedding 说明**：DeepSeek 未提供 Embedding 接口，项目接入阿里云百炼 `text-embedding-v3`（OpenAI 兼容接口），需在 `.env` 配置 `EMBEDDING_API_KEY`。切换嵌入模型后需对旧文档点击「重建索引」，评测则在内存中临时重建索引不受影响。
+5. **Embedding 说明**：DeepSeek 未提供 Embedding 接口，项目接入阿里云百炼 `text-embedding-v3`（OpenAI 兼容接口），需在 `.env` 配置 `EMBEDDING_API_KEY`；向量存储在 Spring AI `SimpleVectorStore` 内存中，MySQL 只存切片原文与元数据。服务重启后 `VectorStoreInitializer` 会自动从 MySQL 切片重建内存向量；切换嵌入模型后需对旧文档点击「重建索引」，评测则在内存中临时重建索引不受影响。
 6. **重置演示数据**：重新执行 `sql/init.sql`，然后重启 `ka-knowledge` 即可重新导入示例文档；`t_ai_*`、`t_eval_*`、`t_ticket`、`t_feedback`、`t_pending_qa` 会一并清空。
 7. **工作目录**：`ka-knowledge` 的示例文档目录 `docs/samples` 与上传目录 `./data/uploads` 均相对启动工作目录，请从项目根目录启动（`scripts/start-all.ps1` 已设置 `-WorkingDirectory` 为项目根目录）。
 8. **网关提示 deprecated**：Spring Cloud Gateway 4.3.x 启动时会提示 `spring-cloud-gateway-server is deprecated`，不影响使用；升级到 Spring Cloud 2025.1+ 后可替换为 `spring-cloud-starter-gateway-server-webflux`。

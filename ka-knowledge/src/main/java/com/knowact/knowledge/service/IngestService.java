@@ -14,6 +14,8 @@ import com.knowact.knowledge.mapper.KnowledgeBaseMapper;
 import com.knowact.knowledge.parser.DocumentParser;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.document.Document;
+import org.springframework.ai.vectorstore.SimpleVectorStore;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
@@ -40,6 +42,7 @@ public class IngestService {
     private final KbChunkMapper chunkMapper;
     private final DocumentParser documentParser;
     private final EmbeddingService embeddingService;
+    private final SimpleVectorStore vectorStore;
 
     /**
      * 异步入库：交给名为 ingestExecutor 的线程池执行，调用方立即返回。
@@ -99,16 +102,18 @@ public class IngestService {
                 throw new BizException("切片结果为空");
             }
 
-            // 3. 向量化：把每个切片文本转成向量（阿里云百炼 Embedding 接口）
+            // 3. 校验向量模型并确定维度（实际向量化由 SimpleVectorStore 调用 EmbeddingModel 完成）
             docMapper.updateStatus(docId, "EMBEDDING", null);
             String model = kb.getEmbeddingModel();
             if (!embeddingService.exists(model)) {
                 throw new BizException("不支持的 Embedding 模型：" + model);
             }
-            List<float[]> vectors = embeddingService.embed(model, pieces);
+            int dim = embeddingService.dimension(model);
 
-            // 4. 落库：先删旧切片（支持重建索引），再组装切片对象
+            // 4. 落库：先清理旧切片及其内存向量（支持重建索引），再组装切片对象
+            List<KbChunk> oldChunks = chunkMapper.listByDocId(docId);
             chunkMapper.deleteByDocId(docId);
+            vectorStore.delete(oldChunks.stream().map(c -> String.valueOf(c.getId())).toList());
             List<KbChunk> chunks = new ArrayList<>(pieces.size());
             for (int i = 0; i < pieces.size(); i++) {
                 String content = pieces.get(i);
@@ -119,11 +124,8 @@ public class IngestService {
                 chunk.setChunkIndex(i);
                 chunk.setContent(content);
                 chunk.setCharCount(content.length());
-                float[] vec = i < vectors.size() ? vectors.get(i) : new float[0];
-                // 向量以 JSON 数组字符串形式存进 varchar/text 列
-                chunk.setEmbedding(JsonUtil.toJson(vec));
                 chunk.setEmbeddingModel(model);
-                chunk.setDim(vec.length);
+                chunk.setDim(dim);
                 // 元数据同样以 JSON 存，检索结果里可以带出文档名和策略
                 Map<String, Object> meta = new LinkedHashMap<>();
                 meta.put("docName", doc.getName());
@@ -137,6 +139,26 @@ public class IngestService {
             for (int i = 0; i < chunks.size(); i += batch) {
                 chunkMapper.batchInsert(chunks.subList(i, Math.min(chunks.size(), i + batch)));
             }
+            // 5. 把切片写入 SimpleVectorStore（内存向量库），由它调用 EmbeddingModel 生成向量
+            List<KbChunk> savedChunks = chunkMapper.listByDocId(docId);
+            List<Document> vectorDocs = new ArrayList<>(savedChunks.size());
+            for (KbChunk c : savedChunks) {
+                Map<String, Object> vectorMeta = new LinkedHashMap<>();
+                vectorMeta.put("chunkId", c.getId());
+                vectorMeta.put("kbId", c.getKbId());
+                vectorMeta.put("docId", c.getDocId());
+                vectorMeta.put("tenantId", c.getTenantId());
+                vectorMeta.put("chunkIndex", c.getChunkIndex());
+                vectorMeta.put("docName", doc.getName());
+                vectorMeta.put("embeddingModel", model);
+                vectorMeta.put("dim", dim);
+                vectorDocs.add(Document.builder()
+                        .id(String.valueOf(c.getId()))
+                        .text(c.getContent())
+                        .metadata(vectorMeta)
+                        .build());
+            }
+            vectorStore.add(vectorDocs);
             // 文档标记 DONE，记录切片数，并刷新知识库统计
             docMapper.updateResult(docId, "DONE", null, chunks.size());
             kbMapper.updateStats(kb.getId());

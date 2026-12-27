@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 
 /**
  * 知识切片实体，对应数据库表 t_kb_chunk。
- * 每个切片是检索的最小单位：存原文、向量（JSON 字符串）、模型名、维度和元数据。
+ * 每个切片是检索的最小单位：存原文、模型名、维度和元数据；向量存放在 Redis 向量索引中。
  */
 @Data
 public class KbChunk {
@@ -24,8 +24,6 @@ public class KbChunk {
     private String content;
     /** 切片字符数 */
     private Integer charCount;
-    /** 向量，存为 JSON 数组字符串，如 "[0.01,-0.02,...]" */
-    private String embedding;
     /** 生成该向量的 Embedding 模型名 */
     private String embeddingModel;
     /** 向量维度 */
